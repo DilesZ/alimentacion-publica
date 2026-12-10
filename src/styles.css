@@ -1,0 +1,2400 @@
+/* ==========================================================================
+   Alimentación — Sistema de diseño [0010] · LOTE A · corrección [0011]
+   Cambios [0011] (solo CSS y layout, sin tocar datos, lógica ni clases
+   usadas por las páginas — ver informe del lote A):
+   1. Cabecera 100 % opaca. 2. Ancho escritorio 1280 px y rejillas
+   auto-fill/auto-fit. 3. Zonas de imagen vacías neutralizadas (sin
+   rectángulo gris). 4. Toolbar de Recetas con controles iguales.
+   5. Stepper de Compras con caja táctil visible. 6. Revisión móvil ≤640 px.
+   ==========================================================================
+
+   Principios (Lifesum · Yazio · MacroFactor · Lose It! · Noom · Cal AI):
+   progressive disclosure, un solo dato protagonista por vista, números
+   grandes, mucho aire, nada de tablas densas. Una sola familia tipográfica
+   (Inter), fondo blanco, un único acento teal sobrio.
+
+   Tokens (OBLIGATORIOS, compartidos con los lotes B y C — no cambiar):
+   --color-bg / --color-bg-soft / --color-surface / --color-border /
+   --color-ink / --color-muted / --color-accent / --color-accent-deep /
+   --color-accent-soft / --color-good / --color-warn / --color-bad
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* --- Tokens obligatorios [0010] --- */
+  --color-bg: #ffffff;
+  --color-bg-soft: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-border: #e5e7eb;
+  --color-ink: #101828;
+  --color-muted: #667085;
+  --color-accent: #0f766e;
+  --color-accent-deep: #0b5e57;
+  --color-accent-soft: #e6f4f1;
+  --color-good: #0f766e;
+  --color-warn: #b54708;
+  --color-bad: #b42318;
+
+  /* --- Derivados (solo de los tokens anteriores) --- */
+  --color-border-strong: #d0d5dd;
+  --color-warn-soft: #fffaeb;
+  --color-bad-soft: #fef3f2;
+  --color-good-soft: #e6f4f1;
+  --color-ink-soft: #344054;
+
+  /* --- Tipografía: UNA sola familia --- */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* --- Forma y sombra --- */
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.08);
+  --space-page: clamp(16px, 4vw, 32px);
+  --max-width: 1280px; /* [0011] antes 1080px: el contenido no debe quedar
+    estrecho y centrado en escritorio ancho (~1000px en 1920px). */
+
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  font-weight: 400;
+  color: var(--color-ink);
+  background: var(--color-bg);
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+body, input, select, textarea, button { font: inherit; }
+button { cursor: pointer; }
+img { max-width: 100%; display: block; }
+a { color: inherit; text-decoration: none; }
+
+h1, h2, h3, h4 {
+  font-family: var(--font-sans);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+  overflow-wrap: break-word;
+}
+h1 { font-size: clamp(1.75rem, 4vw, 2.25rem); font-weight: 800; margin: 0 0 8px; }
+h2 { font-size: clamp(1.25rem, 2.5vw, 1.5rem); font-weight: 700; margin: 0 0 8px; }
+h3 { font-size: 1.05rem; font-weight: 700; margin: 0 0 6px; }
+h4 { font-size: 1rem; font-weight: 600; margin: 0 0 6px; }
+p { margin: 0 0 12px; overflow-wrap: break-word; }
+ul, ol { overflow-wrap: break-word; }
+
+#root { min-height: 100vh; }
+
+/* --- Accesibilidad: foco visible siempre, sin excepciones --- */
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* --- Skip link: oculto hasta recibir el foco con teclado --- */
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -100px;
+  z-index: 100;
+  padding: 12px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-deep);
+  color: #fff;
+  font-weight: 700;
+  transition: top 0.2s ease;
+}
+.skip-link:focus-visible { top: 12px; color: #fff; outline-color: #fff; }
+
+/* ==========================================================================
+   Layout: .app-shell / .top-nav / .bottom-nav / .page
+   ========================================================================== */
+
+.app-shell {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 var(--space-page) 48px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.top-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  margin-bottom: 8px;
+  /* [0011] Cabecera 100 % opaca SIEMPRE: fondo blanco sólido, sin
+     transparencia, sin backdrop-filter ni blur, sin gradientes. El
+     rgba(255,255,255,0.96) anterior dejaba transparentar el texto al
+     hacer scroll. */
+  background: #ffffff;
+  backdrop-filter: none;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.top-nav__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.top-nav__brand-mark {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.top-nav__brand small {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.top-nav__links {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.top-nav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: var(--radius-pill);
+  color: var(--color-muted);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.top-nav__link:hover { background: var(--color-bg-soft); color: var(--color-ink); }
+.top-nav__link--active { background: var(--color-accent-soft); color: var(--color-accent-deep); }
+.top-nav__link-icon { font-size: 1rem; line-height: 1; }
+
+/* Navegación inferior: solo móvil, fija, con zona táctil amplia. */
+.bottom-nav {
+  display: none;
+}
+
+.page { display: grid; gap: 24px; align-content: start; padding-top: 24px; }
+.page-loading {
+  display: grid;
+  place-items: center;
+  min-height: 55vh;
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   Hero de página + kicker
+   ========================================================================== */
+
+.page-hero { display: grid; gap: 16px; padding: 8px 0 4px; }
+.page-hero h1 { margin: 0; }
+.page-hero p { margin: 0; max-width: 62ch; color: var(--color-muted); font-size: 1.02rem; }
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-deep);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+
+/* ==========================================================================
+   Anillo de calorías (home) + barras de macros — MacroFactor / Lifesum
+   El progreso lo dibuja el SVG (strokeDasharray); --p era código muerto.
+   ========================================================================== */
+
+.ring {
+  /* [0033] 192px (antes 180px): el texto del anillo tiene 4 líneas
+     («+8» + la etiqueta, que parte en 2 + «2158 / 2150 kcal» + «100%
+     del objetivo», ~86px de alto en una caja de 124px de ancho) y el
+     círculo interior del trazo solo dejaba ~62px de alto a ese ancho,
+     así que las esquinas de la última línea caían sobre el trazo y el
+     «100% del objetivo» se veía pegado/cortado por el borde inferior
+     (comprobaciones visuales de [0029] y [0032] a 1920 px). Con 192px
+     el radio interior pasa de 69,3px a 73,9px y, con la tipografía
+     ajustada de abajo, la esquina de la última línea queda ~5,7px
+     dentro del trazo (modelo de anchura 0,5em por carácter, ver
+     test/ringHero.test.ts). Solo tamaño: el cálculo no cambia. */
+  --ring-size: 192px;
+  width: var(--ring-size);
+  height: var(--ring-size);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+/* [0012] SVG y texto comparten la misma celda de la rejilla: antes el grid los
+   ponía en dos filas dentro de 180 px y "131%" se solapaba con "2808/2150 kcal". */
+.ring svg { grid-area: 1 / 1; width: 100%; height: 100%; display: block; }
+/* [0033] Tipografía ajustada para que el bloque quepa dentro del
+   círculo con margen: el número grande baja de 1,9rem a 1,7rem, las
+   líneas pequeñas de 0,85rem a 0,8rem (la última, «% del objetivo», a
+   0,78rem, que es la que tocaba el trazo) y el interlineado de 1,15
+   a 1,1. El texto no cambia y el cálculo del anillo tampoco. */
+.ring__value { grid-area: 1 / 1; margin: 0; max-width: 124px; text-align: center; line-height: 1.1; }
+.ring__value strong { display: block; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; }
+.ring__value span { display: block; font-size: 0.8rem; color: var(--color-muted); font-weight: 600; }
+.ring__value span:last-child { font-size: 0.78rem; }
+
+.macro-bar { display: grid; gap: 6px; }
+.macro-bar__label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.macro-bar__label span:last-child { color: var(--color-muted); font-weight: 500; }
+.macro-bar__track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-soft);
+  overflow: hidden;
+}
+.macro-bar__fill {
+  height: 100%;
+  width: var(--w, 0%);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
+.macro-bar__fill--warn { background: var(--color-warn); }
+.macro-bar__fill--bad { background: var(--color-bad); }
+
+/* ==========================================================================
+   Tarjetas de estadísticas
+   ========================================================================== */
+
+.stat-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 18px;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.stat-card--accent { background: var(--color-accent-soft); border-color: transparent; }
+.stat-card__label { font-size: 0.85rem; font-weight: 600; color: var(--color-muted); }
+.stat-card__value { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+.stat-value { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+.stat-label { font-size: 0.85rem; font-weight: 600; color: var(--color-muted); }
+.stat-card > span:not([class]):first-child { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+.stat-card > span:not([class]):not(:first-child) { font-size: 0.85rem; font-weight: 600; color: var(--color-muted); }
+.badge.dentro { background: var(--color-good-soft); border-color: #bfe3d8; color: var(--color-accent-deep); }
+.badge.ajustado { background: var(--color-warn-soft); border-color: #f5d9a8; color: var(--color-warn); }
+.badge.excedido { background: var(--color-bad-soft); border-color: #f3c2bd; color: var(--color-bad); }
+.stat-card__hint { font-size: 0.88rem; color: var(--color-muted); }
+.stat-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+/* [0011] auto-fit (no repeat fijo): con 3 tarjetas (Calendario) no queda
+   una 4.ª columna vacía; con 4 tarjetas llena el ancho. */
+
+/* ==========================================================================
+   Tarjetas de comida / receta — una imagen, un título, 2–3 datos, nada más
+   ========================================================================== */
+
+.meal-card, .recipe-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left; /* [0011] .recipe-card es un <button>: sin esto algunos
+    navegadores centran su texto. */
+}
+/* [0011] Zonas de imagen SIN rectángulo gris vacío: la regla anterior
+   reservaba un 16/9 con fondo gris aunque no hubiera foto (Calendario y
+   Recetas solo ponen una etiqueta de texto; Inicio sí pone <img> real
+   cuando existe galería). Ahora la zona no reserva altura ni fondo: solo
+   existe cuando contiene una foto real. Si los lotes B/C eliminan esos
+   divs del marcado, no queda ningún hueco ni altura reservada. */
+.meal-card__media, .recipe-card__media {
+  width: 100%;
+  background: transparent; /* nunca un fondo gris grande como sustituto de foto */
+}
+.meal-card__media:not(:has(> img)),
+.recipe-card__media:not(:has(> img)) {
+  display: none; /* etiqueta de texto duplicada (el badge del cuerpo ya la
+    muestra) u zona vacía: no se renderiza nada. En navegadores sin :has
+    queda como una línea de texto sin fondo ni altura reservada. */
+}
+.meal-card__media img, .recipe-card__media img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+}
+/* [0026-C-b] La ilustración de plato preside el detalle de la receta
+   (Recetas): misma proporción 16/9 que en las tarjetas, con el radio de
+   la tarjeta. Solo existe cuando hay imagen (siempre la hay: la
+   ilustración es determinista por receta). */
+.recipe-detail__media { margin-bottom: 16px; }
+.recipe-detail__media img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+  border-radius: var(--radius-md);
+}
+/* [0026-C-c] Galería por pasos en el detalle de la receta: cada paso
+   lleva su miniatura (SVG 16/9 del catálogo) junto al texto, sin
+   duplicar la imagen grande del detalle. En móvil la miniatura va
+   encima del texto a ancho completo (máx. 320 px). */
+.recipe-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.recipe-step { display: flex; gap: 12px; align-items: flex-start; }
+/* [0034] El tamaño lo lleva el envoltorio, no la imagen: así el modo
+   cocina puede reutilizar .recipe-step__media a ancho completo sin
+   heredar los 112 px de la miniatura (antes la imagen del modo cocina
+   se veía diminuta porque .cook-mode__media solo fijaba max-width). */
+.recipe-step__media-wrap {
+  position: relative;
+  flex: 0 0 112px;
+  width: 112px;
+}
+.recipe-step__media {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+  border-radius: var(--radius-sm);
+}
+/* [0034] Número de paso visible junto a la miniatura: círculo blanco
+   con el dígito en el color de acento, en la esquina superior
+   izquierda de la miniatura. El número ya va en la imagen (pastilla
+   SVG), pero en HTML se lee a tamaño real y distingue cada paso aunque
+   la imagen no cargue. Sin imagen (pasos más allá de 6, hoy ninguno),
+   el número va solo, sin posicionar. */
+.recipe-step__number {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--color-accent-deep);
+  border: 2px solid var(--color-accent-deep);
+  font-weight: 800;
+  font-size: 0.95rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+.recipe-step__number--solo {
+  position: static;
+  flex: 0 0 auto;
+  box-shadow: none;
+}
+.recipe-step > span { min-width: 0; }
+/* [0026-C-c] Vídeo de la receta: el reproductor es 16/9 a ancho
+   completo; la portada es un botón con la imagen de fallback y la
+   etiqueta encima, para que se vea que hay vídeo sin cargar YouTube. */
+.recipe-video__player { aspect-ratio: 16 / 9; }
+.recipe-video__player iframe { width: 100%; height: 100%; border: 0; display: block; border-radius: var(--radius-md); }
+.recipe-video__cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.recipe-video__cover img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-radius: var(--radius-md); }
+.recipe-video__cover > span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0, 0, 0, 0.72);
+  color: #ffffff;
+  font-weight: 700;
+  padding: 10px 18px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+/* [0011] Defecto "textos pegados" en las tarjetas de Recetas: los <span>
+   internos (min · kcal · € y las etiquetas) iban seguidos sin separación.
+   El título además pasa a tener peso propio. */
+.recipe-card__body > span:nth-child(2) { font-size: 1.05rem; font-weight: 700; line-height: 1.3; }
+.recipe-card__body > span:nth-child(3),
+.recipe-card__body > span:nth-child(4) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+.meal-card__body, .recipe-card__body {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 16px;
+}
+.meal-card__body h3, .recipe-card__body h3 { margin: 0; }
+.meal-card__meta, .recipe-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.88rem;
+  color: var(--color-muted);
+}
+/* [0027-A8] Líneas de metadatos: cada dato en su span, sin «·» en el
+   texto. [0028] SIN separador con glifo: el ::before con «·» solo entre
+   elementos (el primero no lleva) parecía arreglarlo, pero el separador
+   viaja pegado al dato siguiente, así que al partir la línea el «·»
+   encabezaba la segunda («· Mediterránea · Rápido» en el hero de
+   Inicio, «· 0,42 € por porción» en las tarjetas de Recetas y «· Hoy es
+   el día 1» en el hero de Calendario, visto en la comprobación visual
+   de [0027] a 1920 px). En CSS no hay forma de que un separador pegado
+   a un dato desaparezca justo cuando ese dato abre una línea nueva: la
+   única separación que no cuelga es el gap. Es el mismo patrón que ya
+   usan las filas de Inicio ([0026-C-d], sin glifo entre datos).
+   Sustituye al .meta-item con nowrap de [0023], que solo movió el
+   problema a la segunda línea. Variante --inline para metadatos dentro
+   de otro texto (títulos, enlaces, pastillas): no rompe el flujo. */
+.meta-line { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.meta-line--inline { display: inline-flex; }
+.meta-line > * { white-space: nowrap; }
+.meal-card__actions, .recipe-card__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.meal-grid, .recipes-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+/* [0011] auto-fill con mínimo 280px: a 1280px de ancho caben 4 columnas y
+   no queda un tercio vacío en Recetas; a ~900px bajan a 2 sin regla aparte. */
+
+/* ==========================================================================
+   Tira de días (calendario) — Yazio: una fila, un día protagonista
+   ========================================================================== */
+
+.day-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.day-strip__day {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 12px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-weight: 600;
+  color: var(--color-ink);
+  min-height: 64px;
+}
+.day-strip__day small { font-size: 0.78rem; color: var(--color-muted); font-weight: 600; text-transform: uppercase; }
+.day-strip__day:hover { border-color: var(--color-accent); }
+.day-strip__day--selected { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
+.day-strip__day--selected small { color: rgba(255, 255, 255, 0.85); }
+.day-strip__day--today { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.day-strip__day[aria-pressed="true"] { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
+
+/* ==========================================================================
+   Chips, botones, insignias
+   ========================================================================== */
+
+.chip {
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  border-radius: var(--radius-pill);
+  padding: 9px 14px;
+  color: var(--color-ink);
+  font-weight: 600;
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+.chip:hover { border-color: var(--color-accent); color: var(--color-accent-deep); }
+.chip--active { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
+.chip--active:hover { background: var(--color-accent-deep); color: #fff; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 11px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+.btn:hover { border-color: var(--color-accent); color: var(--color-accent-deep); }
+.btn--primary { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
+.btn--primary:hover { background: var(--color-accent-deep); border-color: var(--color-accent-deep); color: #fff; }
+.btn--ghost { background: transparent; border-color: transparent; color: var(--color-accent-deep); }
+.btn--ghost:hover { background: var(--color-accent-soft); border-color: transparent; }
+.btn--danger { background: var(--color-surface); border-color: var(--color-bad); color: var(--color-bad); }
+.btn--danger:hover { background: var(--color-bad-soft); border-color: var(--color-bad); color: var(--color-bad); }
+button:disabled, .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-soft);
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.badge--veg { background: var(--color-good-soft); border-color: #bfe3d8; color: var(--color-accent-deep); }
+.badge--gf { background: var(--color-warn-soft); border-color: #f5d9a8; color: var(--color-warn); }
+
+/* ==========================================================================
+   Secciones, toolbar, buscador, formularios, avisos, vacío
+   ========================================================================== */
+
+.section-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.section-card > h2, .section-card > h3 { margin: 0; }
+.section-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* [0011] Toolbar: una sola fila coherente. Las .form-card que envuelven
+   buscador y selects en Recetas dejan de ser tarjetas (antes: padding 20,
+   borde y sombra, cada control con altura distinta) y pasan a ser columnas
+   planas con su etiqueta encima; buscador y selects comparten altura (48px),
+   padding, borde, radio y tipografía. El grupo de chips pasa a su propia
+   fila completa. */
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.toolbar > .form-card,
+.toolbar > .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.toolbar > .form-card:first-child,
+.toolbar > .field:first-child { flex: 2 1 280px; } /* el buscador, más ancho */
+.toolbar > .form-card > label { font-size: 0.88rem; font-weight: 600; color: var(--color-ink-soft); }
+.toolbar > .form-card .search-input,
+.toolbar > .form-card select,
+.toolbar > .field .search-input,
+.toolbar > .field select {
+  width: 100%;
+  height: 48px;
+  min-height: 48px;
+  padding: 11px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 1rem;
+  line-height: 1.25;
+}
+.toolbar > [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  flex: 1 1 100%;
+}
+.search-input {
+  flex: 1;
+  min-width: 200px;
+  min-height: 48px;
+  padding: 11px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 1rem;
+}
+.search-input:focus { border-color: var(--color-accent); outline: none; box-shadow: 0 0 0 3px var(--color-accent-soft); }
+.search-input::placeholder { color: var(--color-muted); }
+
+.form-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+}
+.form-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+/* [0028] El botón del formulario es hijo directo de la rejilla y, como
+   todo ítem de grid, se estiraba a todo el ancho de su celda
+   («Generar nuevo plan» como bloque desproporcionado a 1920 px, visto
+   en la comprobación visual de [0027]). Con justify-self: start mide
+   su contenido en horizontal, como un botón normal.
+   [0029] Pero justify-self solo fija el eje horizontal: en vertical el
+   ítem sigue con align-self: stretch (el valor por defecto de grid) y
+   se estira a lo alto de su fila, que la marca el ítem más alto de esa
+   fila (el fieldset de preferencias). Por eso tras la [0028] el botón
+   seguía viéndose como un bloque verde muy alto que abarcaba la altura
+   de las dos filas de campos (comprobación visual de [0028] a 1920 px).
+   Con align-self: start también mide su contenido en vertical
+   (min-height 44px de .btn) y se alinea arriba de su celda. */
+.form-grid > .btn { justify-self: start; align-self: start; }
+.form-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.form-group label, .field label { font-size: 0.88rem; font-weight: 600; color: var(--color-ink-soft); }
+/* [0028] Las casillas y los radios NO llevan el tamaño de campo de
+   texto: la regla les daba width: 100%, min-height: 44px y padding,
+   y dentro de las píldoras de preferencias del fieldset.form-group el
+   checkbox se hinchaba hasta hacer la píldora enorme, solapada y con
+   la etiqueta cortada («Rá…», «Veg…» a 1920 px, visto en la
+   comprobación visual de [0027]). Las píldoras de restricciones no lo
+   sufrían porque no están dentro de ningún .form-group. Con :not() la
+   casilla vuelve a su tamaño nativo y la píldora mide su contenido,
+   igual que las de restricciones. */
+.form-group input:not([type="checkbox"]):not([type="radio"]), .form-group select,
+.field input:not([type="checkbox"]):not([type="radio"]), .field select,
+.input, .select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+.form-group input:focus, .form-group select:focus,
+.field input:focus, .field select:focus,
+.input:focus, .select:focus { border-color: var(--color-accent); outline: none; box-shadow: 0 0 0 3px var(--color-accent-soft); }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.helper-text { margin: 0; font-size: 0.88rem; color: var(--color-muted); }
+.error-text { margin: 0; color: var(--color-bad); font-weight: 600; }
+
+.notice {
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
+  border: 1px solid #bfe3d8;
+  color: var(--color-accent-deep);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.notice--warn { background: var(--color-warn-soft); border-color: #f5d9a8; color: var(--color-warn); }
+.notice--bad { background: var(--color-bad-soft); border-color: #f5c6c2; color: var(--color-bad); }
+
+.empty-state {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+  padding: 40px 20px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-muted);
+}
+.empty-state h2, .empty-state h3 { color: var(--color-ink); margin: 0; }
+.empty-state p { margin: 0; max-width: 46ch; }
+
+/* ==========================================================================
+   Lista de la compra
+   ========================================================================== */
+
+.cart-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--color-border);
+}
+.cart-row:last-child { border-bottom: 0; }
+.cart-row__name { flex: 1; min-width: 0; font-weight: 600; }
+.cart-row__name small { display: block; font-weight: 400; color: var(--color-muted); font-size: 0.88rem; }
+/* [0011] Se conserva .cart-row__qty (no la usa el marcado actual de
+   Compras, que usa .toolbar[role="group"], pero la clase existe y otros
+   lotes podrían usarla): misma caja táctil de 40px y deshabilitado visible. */
+.cart-row__qty { display: inline-flex; align-items: center; gap: 8px; }
+.cart-row__qty button {
+  width: 40px; height: 40px;
+  min-width: 40px; min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-surface);
+  font-weight: 700;
+  line-height: 1;
+}
+.cart-row__qty button:disabled {
+  opacity: 1;
+  background: var(--color-bg-soft);
+  border-color: var(--color-border);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+/* [0011] Stepper +/− de Compras: los botones eran .btn--ghost (fondo y
+   borde transparentes, casi invisibles). Ahora son una caja táctil clara
+   de 40×40px (mínimo exigido: 32×32), borde visible, fondo sólido, y el
+   estado deshabilitado se ve (fondo suave, texto atenuado) en vez de
+   desvanecerse con opacity. El número queda centrado con ancho propio. */
+.cart-row > div:first-child { flex: 1; min-width: 0; } /* Compras: el primer
+  <div> de .cart-row no tiene clase .cart-row__name; sin flex:1 el nombre
+  no ocupaba su espacio. */
+.cart-row > div:first-child p { margin: 0 0 4px; }
+.cart-row > div:first-child p:last-child { margin-bottom: 0; }
+.cart-row .toolbar[role="group"] { flex-wrap: nowrap; gap: 8px; align-items: center; }
+.cart-row .toolbar[role="group"] .btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.cart-row .toolbar[role="group"] .btn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent-deep);
+  background: var(--color-accent-soft);
+}
+.cart-row .toolbar[role="group"] .btn:disabled {
+  opacity: 1; /* no usar el 0.55 genérico: deshabilitado debe seguir viéndose */
+  background: var(--color-bg-soft);
+  border-color: var(--color-border);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+.cart-row .toolbar[role="group"] > span {
+  min-width: 2ch;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cart-row__price { font-weight: 700; white-space: nowrap; }
+.cart-row--done .cart-row__name { color: var(--color-muted); text-decoration: line-through; }
+.cart-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 0 4px;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+/* Listas simples y rejillas genéricas para las páginas nuevas */
+.plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.grid-2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.grid-3 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.stack { display: grid; gap: 16px; align-content: start; }
+
+/* [0011] Navegación de semana del Calendario (<nav aria-label="Cambiar
+   de semana">, sin clase propia): antes sus botones y chips iban en línea
+   sin contenedor flex y podían desbordar en móvil; ahora envuelven. */
+.page > nav[aria-label="Cambiar de semana"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.page > nav[aria-label="Cambiar de semana"] [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ==========================================================================
+   Responsive: mobile-first, navegación inferior ≤ 640 px (Lose It! / Yazio)
+   ========================================================================== */
+
+@media (max-width: 640px) {
+  .top-nav { padding: 12px 0; margin-bottom: 0; }
+  .top-nav__links { display: none; } /* En móvil manda la navegación inferior. */
+  .top-nav__brand small { display: none; }
+  .app-shell { padding-bottom: 96px; } /* Hueco para la bottom-nav fija. */
+
+  .bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 30;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    /* [0011] Sólida como la cabecera: el rgba(255,255,255,0.98) anterior
+       dejaba transparentar el contenido al hacer scroll. */
+    background: #ffffff;
+    backdrop-filter: none;
+    border-top: 1px solid var(--color-border);
+  }
+  .bottom-nav__link {
+    display: grid;
+    gap: 2px;
+    justify-items: center;
+    min-height: 52px;
+    padding: 8px 4px 6px;
+    border-radius: var(--radius-sm);
+    color: var(--color-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .bottom-nav__link-icon { font-size: 1.25rem; line-height: 1; }
+  .bottom-nav__link--active { color: var(--color-accent-deep); background: var(--color-accent-soft); }
+
+  .page { padding-top: 16px; gap: 20px; }
+  .stat-grid, .meal-grid, .recipes-grid, .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); }
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .section-card, .form-card { padding: 16px; }
+  .ring { --ring-size: 180px; } /* [0033] antes 160px: mismo motivo que en escritorio (el bloque de 4 líneas no cabía en el círculo interior de 61,6px de radio); con 180px el radio interior es 69,3px y la última línea queda dentro con ~1px de margen en el modelo conservador (~3px con anchuras reales). */
+  .cart-row { flex-wrap: wrap; gap: 8px 12px; }
+  /* [0011] Toolbar en móvil: controles a ancho completo, nunca diminutos;
+     buscador y selects mantienen 48px de alto. */
+  .toolbar > .form-card, .toolbar > .form-card:first-child,
+  .toolbar > .field, .toolbar > .field:first-child { flex: 1 1 100%; }
+  .toolbar > .form-card .search-input,
+  .toolbar > .form-card select,
+  .toolbar > .field .search-input,
+  .toolbar > .field select { width: 100%; }
+  /* [0011] Tira de días: antes grid-auto-columns: 64px fijos, demasiado
+     estrechos para "Día 12 · 1.234 kcal · 87% del objetivo" y para los
+     chips de días de Inicio (30 botones). Ahora cada columna mide su
+     contenido, con un mínimo táctil de 76px en las celdas del Calendario. */
+  .day-strip { grid-auto-columns: max-content; }
+  /* [0015 LOTE A] 76 px -> 112 px: con 76 px el contenido de la tarjeta
+     (p. ej. «3.416 kcal» con nowrap, 72 px, más padding 16 px y borde 2 px)
+     ya no cabe holgado y la tarjeta desbordaba su propia caja
+     (scrollWidth 80 > clientWidth 74 medido en Chromium); con 112 px la
+     caja de contenido es de 94 px y caben enteros el valor kcal y la
+     tercera línea («159% del objetivo», que envuelve en dos líneas sin
+     recortar palabras). Sin acortar ningún texto ni tocar la fuente. */
+  .day-strip__day { min-width: 112px; }
+  .day-strip .chip { min-width: 44px; justify-content: center; }
+}
+
+/* ==========================================================================
+   Movimiento reducido
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   Impresión: solo el contenido imprimible, sin navegación ni botones
+   ========================================================================== */
+
+.print-only { display: none; }
+
+@media print {
+  :root { --color-bg: #fff; }
+  body { background: #fff; color: #000; }
+  .top-nav, .bottom-nav, .skip-link, .toolbar, .btn, .chip-row,
+  .no-print, .day-strip, .search-input { display: none !important; }
+  .app-shell { max-width: none; padding: 0; }
+  .page { padding-top: 0; gap: 12px; }
+  .print-only { display: block; }
+  .section-card, .stat-card, .meal-card, .recipe-card, .form-card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  a { text-decoration: none; color: #000; }
+}
+
+/* ==========================================================================
+   [0013] LOTE A — Inicio (HomePage) — FRAGMENTO CSS
+   --------------------------------------------------------------------------
+   SOLO reglas nuevas o modificadas para Inicio. Al integrar, AÑADIR este
+   fragmento AL FINAL de src/styles.css (después de las reglas existentes):
+   sus reglas tienen igual o mayor especificidad y ganan por orden de
+   cascada. NO tocar la cabecera de styles.css (tokens :root, [0012]) ni
+   ninguna regla fuera de este fragmento.
+
+   Resumen:
+   a) .day-strip pasa de grid (columnas minmax(0, 1fr)) a flex: cada chip
+      mide su contenido y ya no se solapa/corta el primero ("Hoy").
+   b) Barra de scroll de la tira: fina y discreta (thin + color del diseño).
+   c) .today-card: anillo y macros en dos columnas; en móvil se apilan.
+   d) .btn--secondary: botón secundario con caja, borde y contraste
+      (reutilizable por el lote C en Calendario).
+   ========================================================================== */
+
+/* --- a) + b) Tira de días 1–30 -------------------------------------------
+   Causa del defecto (a): .day-strip era grid con
+   `grid-auto-columns: minmax(0, 1fr)`: cada una de las 30 pistas medía
+   ~1/30 del ancho del contenedor, más estrecha que el chip "Hoy" (más
+   ancho que los numéricos). El chip desbordaba su pista y el chip
+   siguiente, con fondo opaco, tapaba su lado derecho: se leía "Ho" y el
+   círculo (border-radius) quedaba cortado.
+   Sustituye a: `.day-strip { display: grid; grid-auto-flow: column;
+   grid-auto-columns: minmax(0, 1fr); ... padding-bottom: 4px; }`.
+   Con flex cada chip conserva su ancho natural (flex: 0 0 auto) y el
+   primer chip queda completo: el padding lateral de 2px deja aire para
+   su borde y su outline de foco, y scroll-padding-inline hace que al
+   desplazar con teclado/rueda ningún chip quede pegado al borde. */
+.day-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scroll-padding-inline: 4px;
+  /* (b) Barra discreta: fina, color del diseño, sin fondo gris grueso.
+     El scroll por arrastre, rueda y teclado se mantiene intacto. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+.day-strip::-webkit-scrollbar { height: 6px; }
+.day-strip::-webkit-scrollbar-track { background: transparent; }
+.day-strip::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: var(--radius-pill);
+}
+.day-strip::-webkit-scrollbar-thumb:hover { background: var(--color-muted); }
+
+/* Los chips de la tira no se encogen nunca: cada uno mide su contenido
+   ("Hoy" incluido). Complementa a `.day-strip .chip { min-width: 44px;
+   justify-content: center; }` del @media <=640px, que sigue vigente y
+   es compatible (la regla `grid-auto-columns: max-content` de ese media
+   queda inerte al ser flex, no hace falta tocarla). */
+.day-strip .chip {
+  flex: 0 0 auto;
+}
+
+/* --- c) Tarjeta "Cómo va tu día": anillo + macros en dos columnas ------
+   Sustituye al apilado vertical de .section-card (h2, anillo, objetivo,
+   macros, fibra), que dejaba todo el ancho a la derecha del anillo
+   (180px) vacío. Ahora: columna izquierda con anillo + objetivo
+   centrados, columna derecha con las 3 macros + fibra. Requiere el
+   marcado nuevo de HomePage.tsx (.today-card, .today-card__main,
+   .today-card__ring, .today-card__target, .today-card__macros). */
+.today-card__main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 32px;
+  align-items: center;
+}
+.today-card__ring {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  align-content: center;
+  min-width: 0;
+}
+.today-card__target {
+  margin: 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+  max-width: 26ch;
+}
+.today-card__macros {
+  display: grid;
+  gap: 16px;
+  align-content: center;
+  min-width: 0;
+}
+/* El contenedor de las 3 macros necesita su propio gap: antes lo daba el
+   gap de .section-card entre hijos directos, y ahora ya no son hijos
+   directos de la tarjeta. */
+.today-card__macros [aria-label="Macros del día por persona"] {
+  display: grid;
+  gap: 16px;
+}
+/* Sin margen inferior residual (la regla global `p { margin-bottom: 12px }`
+   sobra dentro de una rejilla con gap). */
+.today-card__macros > p { margin: 0; }
+
+/* --- d) Botón secundario -------------------------------------------------
+   NUEVA clase, completa y reutilizable (el lote C la usará en Calendario).
+   Sustituye al uso de `btn btn--ghost` en el botón "Cambiar" de cada
+   comida de Inicio: ghost era fondo y borde transparentes con texto teal
+   sobre blanco (aspecto de texto gris muy claro, sin caja).
+   Contraste: texto --color-accent-deep (#0b5e57) sobre superficie blanca
+   ≈ 7:1; borde --color-border-strong (#d0d5dd) visible; fondo blanco
+   sólido; hover con fondo --color-accent-soft y borde teal. Hereda de
+   .btn la altura mínima (44px), el padding, el radio y la negrita. */
+.btn--secondary {
+  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+  color: var(--color-accent-deep);
+}
+.btn--secondary:hover {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-accent-deep);
+}
+
+/* --- Móvil (<=640px) ------------------------------------------------------
+   La tarjeta del día se apila: anillo centrado arriba, macros debajo a
+   ancho completo. El anillo ya baja a 180px por la regla existente
+   `.ring { --ring-size: 180px; }` de este breakpoint ([0033], antes 160px). La tira de días
+   sigue siendo flex con scroll horizontal; sus chips conservan
+   min-width: 44px y centrado por la regla existente. */
+@media (max-width: 640px) {
+  .today-card__main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .today-card__ring {
+    justify-items: center;
+  }
+}
+
+/* ==========================================================================
+   Alimentación — Pulido [0013] · LOTE B (solo Recetas)
+   Fragmento para integrar en src/styles.css — SOLO las reglas nuevas o
+   modificadas de este lote. NO incluye la cabecera de styles.css ni toca
+   :root ni los tokens (no cambiar, según [0010]/[0012]).
+   Integración: pegar estas reglas junto a las reglas originales que
+   sustituyen (ver comentarios) y borrar la versión antigua de .badge.
+   ========================================================================== */
+
+/* --- (b) NUEVA: estado seleccionado de la tarjeta de receta ---
+   La tarjeta seleccionada (aria-pressed="true", clase añadida en
+   RecipesPage.tsx) no se distinguía de las demás: .recipe-card no tenía
+   ninguna regla de estado. Borde de acento + fondo suave + anillo interior
+   de 1 px; el borde sigue siendo de 1 px para no desplazar el layout
+   (sin cambio de ancho/alto al seleccionar). :focus-visible global ya
+   existe y no se toca. Solo afecta a .recipe-card, no a .meal-card. */
+.recipe-card--selected {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--color-accent), var(--shadow-sm);
+}
+.recipe-card--selected:hover {
+  border-color: var(--color-accent-deep);
+}
+
+/* --- (c) MODIFICADA: contraste del badge base (.badge) ---
+   SUSTITUYE la regla .badge actual de styles.css (línea ~457 en main):
+   solo cambian `color` y `border-color`; se mantienen fondo
+   (--color-bg-soft), padding, radio, tamaño y peso de fuente.
+   Motivo: las etiquetas de dieta sin modificador — "vegetariano" y
+   cualquier otra que caiga en el `return "badge"` de dietBadgeClass() en
+   RecipesPage.tsx — usaban color --color-muted (#667085) sobre #f6f7f9,
+   casi ilegible. Ahora color --color-ink-soft (#344054), contraste ~9:1
+   sobre el mismo fondo. No se crea ninguna clase nueva ni se cambia el
+   sistema de badges: .badge--veg y .badge--gf quedan intactos (ya tenían
+   buen contraste) y el badge de tipo de comida mejora igual al ser el
+   mismo .badge base. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-soft);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-ink-soft);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   Alimentación — Pulido [0013] · LOTE C (Calendario y Compras)
+   Fragmento para añadir a src/styles.css TAL CUAL, sin tocar su cabecera
+   (ni el bloque inicial ni :root) y sin redefinir `btn--secondary`
+   (la define el lote A; el lote C solo la USA en CalendarPage.tsx).
+   Solo reglas nuevas o modificadas del lote C. Ninguna cambia datos,
+   precios, nutrientes, generador, localStorage, impresión ni accesibilidad.
+   ========================================================================== */
+
+/* --- COMPRAS: estructura de la fila --------------------------------------
+   MODIFICA `.cart-row` (base: `align-items: center`): con detalles en
+   varias líneas, alinear arriba deja título, precio y stepper en la misma
+   línea visual en vez de centrados respecto al bloque entero. */
+.cart-row {
+  align-items: flex-start;
+}
+
+/* NUEVO: jerarquía nombre/detalle dentro de `.cart-row__name`.
+   El nombre es el dato protagonista; los `small` ya eran `display: block`
+   en la base, aquí solo se les da aire y ritmo propios. */
+.cart-row__title {
+  display: block;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.35;
+  color: var(--color-ink);
+}
+.cart-row__detail {
+  margin-top: 2px;
+  line-height: 1.45;
+}
+
+/* NUEVO: estado visible "ya en el carrito" (qty > 0, clase que pone el
+   JSX). Tinte suave + filete de acento a la izquierda, sin mover el layout
+   (sin cambios de padding/margen) y sin tachar el nombre: el producto
+   sigue pendiente de comprar, solo está marcado como seleccionado. */
+.cart-row--selected {
+  background-color: var(--color-accent-soft);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+.cart-row--selected .cart-row__qty-value {
+  color: var(--color-accent-deep);
+}
+
+/* NUEVO: botones +/− del stepper de Compras (clase `cart-row__qty-btn`
+   que pone el JSX). Caja táctil de 40×40 px (mínimo exigido: 32 px),
+   borde visible y deshabilitado que se ve (fondo suave, sin el opacity
+   0.55 genérico). Sustituye en la práctica a la regla base
+   `.cart-row__qty button` (también 40 px, [0011]) y a las reglas
+   obsoletas `.cart-row .toolbar[role="group"] .btn`: el marcado actual
+   ya no usa `.toolbar` en la fila, usa `.cart-row__qty`. */
+.cart-row__qty {
+  flex-shrink: 0;
+}
+.cart-row__qty-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.cart-row__qty-btn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent-deep);
+  background: var(--color-accent-soft);
+}
+.cart-row__qty-btn:disabled {
+  opacity: 1;
+  background: var(--color-bg-soft);
+  border-color: var(--color-border);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+.cart-row__qty-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
+  border-color: var(--color-accent);
+}
+
+/* NUEVO: número del stepper, con ancho propio y centrado (antes era un
+   `span` sin clase; la base `.cart-row .toolbar[role="group"] > span`
+   ya no se aplica al marcado actual). */
+.cart-row__qty-value {
+  min-width: 2ch;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- MÓVIL ≤ 640 px (lo tocado por el lote C) -----------------------------
+   La base ya hace `flex-wrap: wrap` en `.cart-row` y 1 columna en
+   `.stat-grid` / `.meal-grid`; aquí solo se ordena la fila de Compras en
+   dos líneas (nombre+detalles arriba a ancho completo, precio y stepper
+   abajo) y se evita que el stepper se aplaste. El botón "Cambiar receta"
+   (`.btn`, min-height 44 px en la base) ya es táctil en móvil sin cambios.
+   Los botones de la lista de "Cambiar receta" pasan a ancho completo
+   para no quedar como dianas estrechas. */
+@media (max-width: 640px) {
+  .cart-row__name {
+    flex: 1 1 100%;
+  }
+  .cart-row__qty {
+    margin-left: auto;
+  }
+  .meal-card__body ul .btn {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
+
+/* ==========================================================================
+   [0014] LOTE A — Compras móvil (ShoppingPage) — FRAGMENTO CSS
+   --------------------------------------------------------------------------
+   SOLO reglas nuevas o modificadas del lote A. Al integrar, AÑADIR este
+   fragmento AL FINAL de src/styles.css (después de las reglas existentes):
+   sus reglas tienen igual o mayor especificidad y ganan por orden de
+   cascada. NO tocar la cabecera de styles.css (tokens :root, [0012]) ni
+   redefinir tokens. Ninguna cambia datos, precios, nutrientes, generador,
+   localStorage, impresión ni accesibilidad (foco visible, teclado y
+   aria-labels intactos: solo se reordena el marcado de la fila semanal).
+
+   Todo va bajo `.week-list` (la sección de la lista semanal de
+   ShoppingPage): las filas del resumen del carrito (`#cart-summary`) y
+   los `.section-card` / `.cart-row` de otras vistas no se tocan.
+   ========================================================================== */
+
+/* --- 4. SEPARACIÓN ENTRE GRUPOS -------------------------------------------
+   Los `<article class="section-card">` de cada cadena·sección se pegaban
+   casi sin separación (el `.page` no les da gap al no ser hijos directos).
+   Margen solo entre tarjetas consecutivas dentro de la lista semanal; el
+   primer grupo no lleva margen y el resto de `.section-card` no cambia. */
+.week-list > .section-card + .section-card {
+  margin-top: 16px;
+}
+
+/* --- 2. FILA SIN HUECOS MUERTOS (escritorio y móvil) ----------------------
+   La fila pasa a envolver (`flex-wrap`): primera línea, datos a la
+   izquierda y precio + stepper a la derecha; segunda línea, los detalles
+   a ancho completo (ver punto 3). En escritorio el layout no empeora:
+   sigue siendo nombre a la izquierda y precio/stepper a la derecha, con
+   los detalles en su propia línea en vez de apretados en la columna. */
+.week-list .cart-row {
+  flex-wrap: wrap;
+}
+.week-list .cart-row__name {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* NUEVO: envoltorio precio + stepper. Un solo bloque a la derecha, sin
+   hueco blanco entre medias ni a su derecha. */
+.week-list .cart-row__side {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* --- 3. DISPONIBILIDAD Y ALTERNATIVAS A ANCHO COMPLETO --------------------
+   Segunda línea de la fila, a ancho completo, sin truncar. Las palabras
+   no se parten a mitad: sin hyphens ni word-break agresivo (explícito
+   aquí aunque el valor por defecto ya es ese, para que ningún lote
+   posterior lo endurezca sin darse cuenta). El estilo tipográfico es el
+   mismo que tenían dentro de `.cart-row__name` (base: block, 400, muted,
+   0.88rem; [0013]: line-height 1.45). */
+.week-list .cart-row__details {
+  flex: 1 1 100%;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.week-list .cart-row__details .cart-row__detail {
+  display: block;
+  margin-top: 0;
+  font-weight: 400;
+  color: var(--color-muted);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+/* --- 1. STEPPER EN UNA SOLA CAJA (píldora) --------------------------------
+   Antes: dos botones circulares sueltos (`.cart-row__qty-btn`, 40×40,
+   borde propio y `border-radius: 50%`) con el número desnudo entre medias
+   y hueco blanco alrededor. Ahora el `.cart-row__qty` completo (−,
+   cantidad, +) es UNA única caja tipo píldora: borde visible, fondo
+   propio, altura mínima 40 px. Los botones pierden su borde circular y
+   quedan integrados en la píldora, separados de la cantidad por un
+   filete sutil; la cantidad queda centrada, con ancho fijo y números
+   tabulares. El deshabilitado sigue viéndose (fondo suave, texto
+   atenuado, sin `opacity`). El foco visible se dibuja con sombra
+   interior para que el `overflow: hidden` de la píldora no lo recorte.
+   `role="group"`, aria-labels, clases y lógica del carrito no cambian. */
+.week-list .cart-row__qty {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+.week-list .cart-row__qty-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.week-list .cart-row__qty-btn:first-child {
+  border-right: 1px solid var(--color-border);
+}
+.week-list .cart-row__qty-btn:last-child {
+  border-left: 1px solid var(--color-border);
+}
+.week-list .cart-row__qty-btn:hover {
+  color: var(--color-accent-deep);
+  background: var(--color-accent-soft);
+}
+.week-list .cart-row__qty-btn:disabled {
+  opacity: 1;
+  background: var(--color-bg-soft);
+  border-color: var(--color-border);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+.week-list .cart-row__qty-btn:focus-visible {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+.week-list .cart-row__qty-value {
+  min-width: 2.5ch;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- MÓVIL ≤ 640 px ---------------------------------------------------------
+   La base ya hace `flex-wrap: wrap` en `.cart-row`; el lote C [0013]
+   ponía `.cart-row__name { flex: 1 1 100% }`, que mandaba nombre a ancho
+   completo y dejaba precio + stepper solos en la segunda línea con mucho
+   blanco a la derecha. Aquí se anula solo dentro de `.week-list`
+   (mayor especificidad): el nombre ocupa lo que queda (mínimo 160 px;
+   si no cabe, el bloque precio + stepper baja a la siguiente línea
+   alineado a la derecha) y los detalles siguen a ancho completo. */
+@media (max-width: 640px) {
+  .week-list .cart-row {
+    gap: 8px 12px;
+    align-items: flex-start;
+  }
+  .week-list .cart-row__name {
+    flex: 1 1 160px;
+  }
+  .week-list .cart-row__side {
+    margin-left: auto;
+  }
+}
+/* ==========================================================================
+   Alimentación — Pulido [0014] · LOTE B (puntos 5, 6 y 7)
+   Fragmento para AÑADIR AL FINAL de src/styles.css (gana por cascada).
+   NO toca la cabecera de styles.css ni :root (corregidos en [0012]) y no
+   redefine ninguna regla existente fuera de lo indicado: solo añade lo
+   nuevo de este lote. Ámbito: CalendarPage, RecipesPage y HomePage (la
+   tira de días NO necesita cambio de marcado: .day-strip ya es la misma
+   clase en Inicio y Calendario, una sola regla sirve para ambas).
+   ShoppingPage es del lote A y no se toca.
+   Ningún cambio de datos, textos, precios, lógica, localStorage ni
+   accesibilidad (foco visible, teclado y aria intactos).
+   ========================================================================== */
+
+/* --- 5) Pista de scroll en las tiras de días (.day-strip) -----------------
+   Defecto: en móvil (y hasta ~900 px) las tarjetas de días del Calendario
+   (Día 6, 7…) quedan recortadas en el borde derecho sin pista visual de
+   que se puede desplazar; lo mismo pasa con los 30 chips de Inicio.
+   Solución: degradado (fade) al borde derecho con mask-image sobre el
+   propio contenedor con scroll. El degradado va de opaco a transparente
+   en los últimos 28 px y se funde con el fondo blanco de la app
+   (--color-bg: #ffffff, [0010]), así que el último elemento visible ya
+   no parece cortado sin más: se ve que continúa.
+   Por qué mask-image y no un ::after superpuesto: no añade hit area, no
+   cambia el layout, no tapa contenido clicable (la máscara solo pinta;
+   no intercepta puntero ni teclado) y no necesita JavaScript.
+   Por qué SIN media query: la máscara se mide respecto al ancho del
+   contenedor; cuando todo el contenido cabe (Calendario en escritorio),
+   la zona del degradado solo cubre fondo vacío y no se ve nada. Solo se
+   nota cuando el contenido llega al borde derecho, es decir, justo
+   cuando hay más para desplazar.
+   No se toca nada del arreglo [0013]: .day-strip sigue siendo flex con
+   overflow-x: auto, chips con ancho natural y scrollbar fina.
+   Efectos conocidos y aceptados: la máscara es solo pintura, así que el
+   scroll por teclado, rueda y arrastre sigue funcionando igual y la
+   scrollbar fina se mantiene; solo la punta derecha del pulgar se funde
+   con el degradado cuando el pulgar está al final del recorrido. El
+   outline de foco (:focus-visible global, 3 px + offset 2 px) de un
+   elemento pegado al borde derecho puede perder su lado derecho en la
+   zona del degradado; el foco sigue visible por los otros tres lados y
+   por el estado seleccionado. */
+.day-strip {
+  /* [0015 LOTE A] Fade de 28 px a 48 px: con 28 px era casi imperceptible
+     (en el Calendario se reportó «demasiado tenue»). El degradado sigue
+     siendo mask-image (no tapa contenido clicable). */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent 100%);
+}
+
+/* --- 6) Fila de filtros de Recetas: tira con scroll + fade ---------------
+   Fila identificada: RecipesPage.tsx línea 123, <div class="chip-row
+   chip-row--filters" role="group" aria-label="Filtrar por tipo de
+   comida">. Es la ÚNICA fila con un chip "Cena": es el último chip
+   (Todos / Desayuno / Media mañana / Comida / Merienda / Cena) y por eso
+   era el que se veía a medias cortado por la derecha. Los otros
+   .chip-row de Recetas (líneas ~170 y ~206) son filas de badges de
+   etiquetas dentro de las tarjetas y del detalle, y la fila ~198 son
+   badges del detalle (tipo de comida, minutos, €); en ninguna de ellas
+   "Cena" es el último elemento cortado por la derecha, así que no se
+   tocan.
+   Nota de análisis: en el CSS de main la fila ya declara flex-wrap:
+   wrap (tanto .chip-row como .toolbar > [role="group"]), así que el
+   corte no se reproduce solo con la lectura estática del CSS (la fila
+   debería envolver en 2-3 líneas sin cortar nada). El tratamiento que
+   se aplica es el mismo del punto 5 y hace imposible el síntoma sea
+   cual sea el mecanismo que lo produjo en el navegador (fila
+   exprimida por su contenedor, viewport más estrecho o render previo):
+   la fila pasa a una sola línea con scroll horizontal y el mismo fade
+   del punto 5, así que "Cena" siempre es alcanzable desplazando y el
+   degradado avisa de que hay más. El comportamiento de filtrado, los
+   aria-pressed y el orden de los chips no cambian.
+   La regla usa .toolbar > .chip-row--filters (especificidad 0,2,0, igual
+   que .toolbar > [role="group"] y mayor que .chip-row): al ir este
+   fragmento al final de styles.css, gana por cascada en flex-wrap y
+   overflow-x. El padding vertical (6 px arriba, 8 px abajo) deja aire
+   para el outline de foco (3 px + offset 2 px) dentro de un contenedor
+   con scroll; la scrollbar es la misma fina discreta de .day-strip. */
+.toolbar > .chip-row--filters {
+  flex: 1 1 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 6px 2px 8px;
+  scroll-padding-inline: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+  /* [0015 LOTE A] Fade de 28 px a 48 px, igual que .day-strip: el fade
+     anterior no se veía (además la fila quedaba fuera de pantalla por el
+     desbordamiento del documento, corregido en el fragmento [0015] final). */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent 100%);
+}
+.toolbar > .chip-row--filters::-webkit-scrollbar { height: 6px; }
+.toolbar > .chip-row--filters::-webkit-scrollbar-track { background: transparent; }
+.toolbar > .chip-row--filters::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: var(--radius-pill);
+}
+.toolbar > .chip-row--filters::-webkit-scrollbar-thumb:hover { background: var(--color-muted); }
+
+/* --- 7) Valor kcal de la tarjeta de día: número y unidad inseparables ---
+   Defecto: en la tarjeta de día del Calendario se leía "2808kcal" sin
+   espacio. En el código el valor ya tenía espacio
+   ({formatNumber(...)} kcal), pero dentro de la tarjeta estrecha
+   (min-width 76 px en móvil) el salto de línea podía partir número y
+   unidad en dos líneas y al leerlas se pegaban. Con white-space:
+   nowrap el span ya no se puede partir: "2.808 kcal" viaja siempre
+   junto. La tarjeta ya mide ~111 px por su línea más ancha ("% del
+   objetivo"), así que el nowrap no cambia su ancho. Clase puesta en
+   CalendarPage.tsx, línea de la tarjeta de día. El resto de valores
+   número+unidad de las tres vistas se corrigen en el JSX con espacio
+   irrompible ({"\u00A0"}) entre número y unidad (ver diffs); no hace
+   falta clase CSS para ellos. */
+.day-strip__kcal {
+  white-space: nowrap;
+}
+
+/* [0025] Objetivo reequilibrado propio de cada día en la tira semanal
+   (solo se muestra cuando difiere del objetivo del modo de vida, con días
+   libres): letra pequeña y tenue, sin romper el ancho de la tarjeta. */
+.day-strip__target {
+  white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.day-strip__day--selected .day-strip__target {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* [0026-C-a] Fecha real de cada día en la tira semanal («mar 8 dic»):
+   misma letra pequeña que el objetivo reequilibrado, sin romper el ancho
+   de la tarjeta (la línea más ancha sigue siendo «% del objetivo»). */
+.day-strip__date {
+  white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  text-transform: capitalize;
+}
+.day-strip__day--selected .day-strip__date {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* ==========================================================================
+   [0015] LOTE A — Desbordamiento horizontal de Recetas en móvil + fades
+   Fragmento para AÑADIR AL FINAL de src/styles.css (gana por cascada).
+   NO toca la cabecera de styles.css ni :root (corregidos en [0012]) y no
+   cambia datos, textos, precios, lógica, localStorage, impresión ni
+   accesibilidad (foco visible, teclado y aria intactos).
+   El fade de .day-strip y de .toolbar > .chip-row--filters se ensancha
+   de 28 px a 48 px editando sus reglas del fragmento [0014] (más arriba),
+   no aquí. La tarjeta de día pasa de 76 px a 112 px editando su regla
+   del @media <=640 px base, tampoco aquí.
+
+   CAUSA EXACTA (medida en Chromium headless con el DOM real y los datos
+   reales del catálogo, anchos 320/360/390/640/886 px):
+   - En Recetas a <=390 px el documento medía 620 px de ancho (viewport
+     320/360/390) y la .page interior medía 604 px, con main.page en
+     scrollWidth 604 frente a clientWidth 288/328/358. Todo lo demás
+     (buscador, select, tarjetas, bottom-nav) era víctima: se estiraba a
+     604 px porque su contenedor ya medía 604 px.
+   - El culpable es .toolbar > .chip-row--filters (la fila de chips
+     Todos / Desayuno / Media mañana / Comida / Merienda / Cena):
+     .toolbar es flex con flex-wrap: wrap y la fila es un hijo flex con
+     flex-wrap: nowrap + overflow-x: auto + flex: 1 1 100%. Al no poder
+     envolver, su min-content es la suma de los 6 chips en una línea
+     (~604 px: último chip «Cena» con borde derecho en x=618). Ese
+     min-content es la aportación de min-content del hijo al .toolbar, y
+     el .toolbar es hijo directo de .page (display: grid, columna
+     implícita `auto`): la pista no puede bajar de 604 px y ensancha
+     todo el documento. Ni el min-width: 0 de la fila ni cambiar su
+     flex-basis a 0 lo corrigen (comprobado): la aportación de min-content
+     no baja del min-content del contenido; lo que la anula es el
+     min-width: 0 en el HIJO DE REJILLA (.toolbar como hijo de .page).
+   - Efecto secundario del mismo defecto: la fila de chips medía 604 px
+     (scrollWidth = clientWidth = 604, sin scroll interno), así que su
+     fade de 28 px quedaba en x=576..604, fuera de pantalla, y el chip
+     «Comida» se veía cortado en seco por el borde del viewport. La
+     bottom-nav (position: fixed; left: 0; right: 0) solo se veía cortada
+     como síntoma del documento ensanchado.
+   - Descartados por medición: .search-input (min-width computado 0 px,
+     no 200 px: `.field input { min-width: 0 }` gana a `.search-input`),
+     el input de porciones (78 px), .recipes-grid/.stat-grid (colapsan a
+     1 columna en <=640 px por la regla existente) y las tarjetas
+     (min-width: 0 ya). Inicio, Calendario y Compras NO desbordaban el
+     documento a ningún ancho; solo el Calendario tenía la tarjeta de día
+     desbordando su propia caja (scrollWidth 80 > clientWidth 74).
+   ========================================================================== */
+
+/* --- 1) Guardas min-width: 0 en los hijos de rejilla ----------------------
+   Es la corrección de la causa: la pista `auto` de .page ya puede
+   estrecharse por debajo del min-content de sus hijos. Dentro del
+   .toolbar ya estrechado (288 px a 320 px), la fila de chips es un
+   scroll-container (overflow-x: auto, tamaño mínimo automático 0) y se
+   queda a 288 px con scroll interno y fade visible; los .field ya
+   tenían min-width: 0 y el buscador/select van a ancho completo.
+   Verificado en Chromium: documento = viewport en 320/360/390/640/886
+   en las 4 vistas; en escritorio (886 px) nada cambia (fila de filtros
+   a 822 px sin scroll, buscador 500 px, rejilla en 2 columnas). */
+.page > * { min-width: 0; }
+.section-card > * { min-width: 0; }
+.recipe-card__body > * { min-width: 0; }
+.toolbar > * { min-width: 0; }
+
+/* --- 2) Buscador: min-width acotado en móvil ------------------------------
+   Hoy el min-width: 200px de .search-input ya es inerte (computa 0 px
+   porque `.field input { min-width: 0 }` tiene mayor especificidad),
+   pero se deja explícito en <=640 px para que ningún cambio futuro en
+   .field lo reactive y el buscador pueda estrecharse con su .field. */
+@media (max-width: 640px) {
+  .search-input { min-width: 0; }
+}
+
+/* --- 3) Input de porciones: ancho máximo ----------------------------------
+   El input #recipe-servings (type=number, sin regla de ancho: mide 78 px
+   en Chromium pero su ancho por defecto varía por navegador) no puede
+   forzar nunca el ancho de la tarjeta de Ingredientes. 120 px sobran
+   para valores 1-8. Sin tocar el marcado ni la lógica. */
+#recipe-servings { max-width: 120px; }
+
+/* ==========================================================================
+   [0016] LOTE A — Compras compacta en móvil + pastilla de categoría de
+   Recetas + scrollbar discreta de los filtros de Recetas
+   Fragmento para AÑADIR AL FINAL de src/styles.css (gana por cascada).
+   NO toca la cabecera de styles.css ni :root (corregidos en [0012]) y no
+   cambia datos, textos, precios, lógica, localStorage, impresión ni
+   accesibilidad (foco visible, teclado y aria intactos). Solo CSS, salvo
+   la clase `stat-grid--shopping` añadida en ShoppingPage.tsx.
+   ========================================================================== */
+
+/* --- 1) Compras: estadísticas en rejilla compacta 2×2 en ≤640 px ---------
+   Defecto: en móvil las tarjetas de Totales ocupaban cada una una fila
+   completa a todo ancho (4 filas seguidas), desperdiciando espacio
+   vertical. Causa: la regla base del @media (max-width: 640px) colapsa
+   TODAS las .stat-grid a una columna
+   (`.stat-grid { grid-template-columns: minmax(0, 1fr); }`).
+   Matiz frente al encargo: en Compras no hay 3 tarjetas sino 4 (Total
+   mes / Por persona / productos / semanas — el comentario del JSX ya
+   dice «4 tarjetas»), así que una fila literal de 3 columnas dejaría la
+   4.ª huérfana en una segunda fila. Se aplica la alternativa que el
+   propio encargo admite («o rejilla compacta»): 2×2. Con 4 tarjetas en
+   2 filas se ahorran 2 filas de alto respecto a antes.
+   Si el coordinador prefiere la fila literal de 3, basta cambiar
+   `repeat(2, …)` por `repeat(3, …)` en la regla de abajo.
+   La clase es propia de Compras (stat-grid--shopping, puesta en
+   ShoppingPage.tsx): Inicio, Calendario y el detalle de Recetas siguen
+   con su colapso a 1 columna en móvil, sin tocarlos. En escritorio no
+   cambia nada (esta regla solo vive dentro del @media ≤640 px).
+   Especificidad: `.stat-grid.stat-grid--shopping` (0,2,0) gana a la
+   regla base `.stat-grid` (0,1,0) del @media y, al ir al final del
+   archivo, también por cascada. Padding y tamaño de valor algo menores
+   solo en esta rejilla y solo en móvil, para que «1.234 €» quepa holgado
+   en media columna (~150 px de tarjeta a 360 px de viewport). */
+@media (max-width: 640px) {
+  .stat-grid.stat-grid--shopping {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .stat-grid--shopping .stat-card { padding: 12px; }
+  .stat-grid--shopping .stat-value { font-size: 1.35rem; }
+}
+
+/* --- 2) Recetas: la pastilla de categoría, de ancho ajustado al texto ---
+   Defecto: la etiqueta superior de cada tarjeta («Desayuno», «Comida»…)
+   se estiraba a todo el ancho de la tarjeta en vez de ser una pastilla
+   corta como el resto de badges. Causa: .recipe-card__body es
+   display: grid y los ítems de rejilla estiran por defecto
+   (justify-items: stretch); el .badge es inline-flex, pero como hijo
+   directo de la rejilla su ancho lo manda la pista, no su contenido.
+   Estructura real (RecipesPage.tsx, sin tocar el JSX): la tarjeta es un
+   <button class="recipe-card"> con <span class="recipe-card__body">
+   cuyo primer hijo es <span class="badge">{mealLabels[…]}</span>.
+   Solución: justify-self: start en ese hijo — la pastilla mide su
+   contenido y se alinea a la izquierda, igual que los badges que van
+   dentro de .chip-row (flex) en el detalle y en las etiquetas.
+   Se aplica la misma corrección a .stat-card > .badge, que tiene la
+   misma causa (la .stat-card también es display: grid): en Compras el
+   badge «Dentro del presupuesto» / «Por encima del presupuesto» también
+   se estiraba a todo el ancho de su tarjeta, y en Inicio pasa lo mismo
+   con el badge de presupuesto. No se toca ningún otro badge: los que ya
+   van dentro de .chip-row/.recipe-card__meta no son hijos directos de
+   rejilla y no les afecta esta regla. */
+.recipe-card__body > .badge,
+.stat-card > .badge {
+  justify-self: start;
+  width: auto;
+}
+
+/* --- 3) Recetas: scrollbar de la fila de filtros, fina y discreta -------
+   Defecto: bajo la fila de chips (.chip-row--filters) se veía una barra
+   de desplazamiento horizontal gris.
+   Matiz medido en main: la fila YA tenía en [0014] el tratamiento fino
+   de .day-strip (scrollbar-width: thin, scrollbar-color con track
+   transparente y thumb de 6 px en --color-border-strong, #d0d5dd); esa
+   barra gris que se veía ES ese pulgar de 6 px. Reafirmar las mismas
+   reglas no cambiaría nada visible, así que este fragmento las hace
+   realmente más discretas y gana por cascada al ir al final del archivo
+   (mismos selectores y especificidad que en [0014]): pulgar de 6 px a
+   4 px y de --color-border-strong (#d0d5dd) a --color-border (#e5e7eb),
+   track transparente y hover en --color-muted, igual que .day-strip.
+   El scroll se mantiene intacto (overflow-x: auto, rueda, arrastre y
+   teclado; no se usa scrollbar-width: none ni display: none, que
+   esconderían la pista de que hay más chips y dañarían la
+   descubribilidad). El fade de 48 px de [0015] sobre la misma fila no
+   se toca. */
+.toolbar > .chip-row--filters {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+.toolbar > .chip-row--filters::-webkit-scrollbar { height: 4px; }
+.toolbar > .chip-row--filters::-webkit-scrollbar-track { background: transparent; }
+.toolbar > .chip-row--filters::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: var(--radius-pill);
+}
+.toolbar > .chip-row--filters::-webkit-scrollbar-thumb:hover { background: var(--color-muted); }
+
+/* ==========================================================================
+   [0017] LOTE A — Calendario: pastilla de categoría + estadísticas
+   compactas en móvil
+   Fragmento para AÑADIR AL FINAL de src/styles.css (gana por cascada).
+   NO toca la cabecera de styles.css ni :root (corregidos en [0012]) y no
+   cambia datos, textos, precios, lógica, generador, filtros de dieta,
+   localStorage, impresión ni accesibilidad (foco visible, teclado y aria
+   intactos). Solo CSS, salvo la clase `stat-grid--calendar` añadida en
+   CalendarPage.tsx (línea 173).
+   ========================================================================== */
+
+/* --- 1) Calendario: la pastilla de categoría, de ancho ajustado al texto -
+   Defecto: la etiqueta superior de cada tarjeta de comida («Desayuno»,
+   «Comida», «Merienda», «Cena») se estiraba a todo el ancho de la
+   tarjeta en vez de ser una pastilla corta como el resto de badges.
+   Causa: `.meal-card__body` es `display: grid` (styles.css línea 363)
+   y los ítems de rejilla estiran por defecto (justify-items: stretch);
+   el `.badge` es inline-flex, pero como hijo directo de la rejilla su
+   ancho lo manda la pista, no su contenido. La regla de [0016] solo
+   cubre `.recipe-card__body > .badge` y `.stat-card > .badge`, no
+   `.meal-card__body > .badge`.
+   Estructura real (CalendarPage.tsx, sin tocar el JSX para este punto):
+   `<article class="meal-card"><div class="meal-card__body"><span
+   class="badge">{mealLabels[meal.mealType]}</span>…`.
+   Solución: mismo patrón que [0016] — justify-self: start en ese hijo:
+   la pastilla mide su contenido y se alinea a la izquierda, igual que
+   los badges que van dentro de .chip-row (flex) en el detalle y en las
+   etiquetas. El segundo badge de la tarjeta («Cambiada por ti») NO es
+   hijo directo de .meal-card__body (va dentro de un <div>), así que no
+   le afecta esta regla; dentro de ese <div> ya mide su contenido.
+   Efecto colateral coherente: si otra vista usa `.meal-card__body >
+   .badge` (HomePage no estaba en la descarga de main de este lote, así
+   que no se pudo comprobar en el código base; ver NOTA.md), la regla
+   le aplica el mismo arreglo, que es el comportamiento deseado en
+   todas las tarjetas de comida. */
+.meal-card__body > .badge {
+  justify-self: start;
+  width: auto;
+}
+
+/* --- 2) Calendario: estadísticas en rejilla compacta 2+1 en ≤640 px -----
+   Defecto: en móvil las 3 tarjetas del resumen de la semana ocupaban
+   cada una una fila completa a todo ancho (3 filas seguidas).
+   Causa: la regla base del @media (max-width: 640px) colapsa TODAS las
+   .stat-grid a una columna
+   (`.stat-grid { grid-template-columns: minmax(0, 1fr); }`,
+   styles.css línea 757).
+   Medida (Inter real, avances del archivo latino de Google Fonts;
+   valores reales del resumen: «2.808», «87,9» y «Semana 1»; ancho de
+   contenido = viewport − 2×16 px; gap 8 px; padding de tarjeta 12 px):
+   - Valor más ancho: «Semana 1» = 92,7 px a 1,35rem (116,8 px a 1,7rem).
+   - Ancho interior por tarjeta: a 320 px → 3 col: 66,7 px, 2 col:
+     116,0 px; a 360 px → 3 col: 80,0 px, 2 col: 136,0 px; a 390 px →
+     3 col: 90,0 px, 2 col: 151,0 px.
+   - 3 columnas queda descartado: «Semana 1» no cabe en ninguna anchura
+     a 1,35rem (necesita 92,7 px; hay 66,7 / 80,0 / 90,0 px) y se
+     partiría en dos líneas en las tres; la etiqueta «kcal/día persona»
+     (106,5 px) tampoco cabría. Elegido 2+1: primera fila con kcal y
+     proteína lado a lado, y la tercera tarjeta («Semana 1») a ancho
+     completo, donde su valor cabe sobrado incluso a 1,7rem (interior
+     264,0 px a 320 px) y su etiqueta «Días 1 - 7» (58,9 px; «Días
+     29 - 30» 79,4 px en la última semana) también.
+   - Valor a 1,35rem en móvil, como en Compras ([0016]): a 320 px la
+     columna de 2 (116,0 px) NO admite 1,7rem («Semana 1» 116,8 px, se
+     partiría por 0,8 px); a 1,35rem caben los tres valores en una línea
+     en 320/360/390 px. La única concesión a 320/360 px es que la
+     etiqueta «g proteína/día persona» (145,5 px) envuelve en dos líneas
+     (interior 116,0 / 136,0 px); no es recorte ni solape: el span
+     envuelve de forma natural y a 390 px (151,0 px) ya cabe en una
+     línea. «kcal/día persona» (106,5 px) cabe en una línea desde 320 px.
+   La clase es propia del Calendario (stat-grid--calendar, puesta en
+   CalendarPage.tsx): Inicio, Recetas y Compras siguen con su colapso a
+   1 columna en móvil, sin tocarlos. En escritorio no cambia nada (esta
+   regla solo vive dentro del @media ≤640 px).
+   Especificidad: `.stat-grid.stat-grid--calendar` (0,2,0) gana a la
+   regla base `.stat-grid` (0,1,0) del @media y, al ir al final del
+   archivo, también por cascada. El tamaño de valor usa el selector
+   `.stat-grid--calendar .stat-card > span:not([class]):first-child`
+   (0,4,1), que gana a la regla base `.stat-card >
+   span:not([class]):first-child` (0,3,1): los valores del resumen son
+   <span> sin clase, no .stat-value, así que el selector de [0016] no
+   serviría aquí. */
+@media (max-width: 640px) {
+  .stat-grid.stat-grid--calendar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .stat-grid--calendar .stat-card {
+    padding: 12px;
+  }
+  .stat-grid--calendar .stat-card > span:not([class]):first-child {
+    font-size: 1.35rem;
+  }
+  .stat-grid--calendar .stat-card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ==========================================================================
+   [0017] LOTE B — Compras: badge «Por persona» en una sola línea (móvil)
+   Fragmento para AÑADIR AL FINAL de src/styles.css (gana por cascada).
+   NO toca la cabecera de styles.css ni :root (corregidos en [0012]) y no
+   cambia datos, textos, precios, lógica, localStorage, impresión ni
+   accesibilidad. Solo CSS; no hace falta tocar ShoppingPage.tsx (el badge
+   ya existe como <span class="badge"> hijo directo de .stat-card y la
+   clase .stat-grid--shopping ya está puesta en el JSX desde [0016]).
+
+   --- Defecto ---
+   En móvil (≤640 px) las 4 tarjetas de Totales van en rejilla 2×2
+   (.stat-grid--shopping, [0016]) y la tarjeta «Por persona» queda más
+   alta que las demás: su badge («Dentro del presupuesto» /
+   «Por encima del presupuesto») se parte en dos líneas porque la tarjeta
+   es estrecha, y la fila 1 de la rejilla crece con la tarjeta más alta.
+
+   --- Causa y medidas (Inter Bold 700, la fuente real del sitio;
+   medidas con fontTools y Pillow sobre la Inter Bold servida por Google
+   Fonts — ambos métodos coinciden a <1 px; sin Chromium disponible en
+   este lote, la verificación visual final la hace el coordinador) ---
+   Geometría en móvil (—space-page = 16 px por lado hasta 400 px de
+   viewport; rejilla 2 columnas, gap 8 px; tarjeta padding 12 px +
+   borde 1 px por lado; interior = tarjeta − 26 px):
+     viewport 320 px → contenido 288 px, tarjeta 140 px, interior 114 px
+     viewport 360 px → contenido 328 px, tarjeta 160 px, interior 134 px
+     viewport 390 px → contenido 358 px, tarjeta 175 px, interior 149 px
+   Ancho del badge base (font-size 0.78rem, padding 3px 10px, borde 1 px):
+     «Dentro del presupuesto»   (22 caracteres): texto 143 px, badge 165 px
+     «Por encima del presupuesto» (26 caracteres): texto 170 px, badge 192 px
+   Los dos textos superan el interior disponible incluso a 390 px, así
+   que con el tamaño base el badge parte siempre en dos líneas en móvil.
+
+   --- Por qué estos valores ---
+   Se baja el badge al mínimo legible admitido, 0.65rem (10.40 px, no se
+   baja más), con padding horizontal 10 px → 6 px (el vertical se queda
+   en 3 px), y white-space: nowrap para que no pueda partirse:
+     «Dentro del presupuesto» a 0.65rem: texto 119–120 px, badge 133–134 px
+     «Por encima del presupuesto» a 0.65rem: texto 142 px, badge 156 px
+   Con eso «Dentro del presupuesto» cabe en una línea con holgura a
+   390 px (15 px) y ajustado a 360 px (~0–1 px de margen: ver NOTA.md),
+   y «Por encima del presupuesto» cabe cómodo desde ~404 px de viewport
+   y queda dentro del borde de la tarjeta desde ~378 px. A 360 px
+   «Por encima» se sale ~9 px del borde de la tarjeta hacia el margen de
+   página (16 px): no solapa la tarjeta vecina («Por persona» es la
+   columna derecha) ni se sale del viewport; a 390 px queda dentro del
+   borde con ~6 px de margen.
+   No se puede hacer que AMBOS textos quepan cómodos a 360 px con un
+   tamaño legible: el texto solo de «Por encima» a 0.65rem (142 px) ya
+   supera el interior de 134 px a 360 px, incluso con padding cero; a
+   390 px solo cabría con padding ≤2 px por lado, que ya no es una
+   pastilla. No se acortan los textos (prohibido por el encargo) ni se
+   usa ellipsis ni overflow oculto: el texto nunca se recorta.
+   La altura de la fila queda fijada por el badge en una sola línea, así
+   que la tarjeta «Por persona» deja de ser más alta que las demás en
+   todos los casos en que rige el nowrap.
+
+   --- Guarda para viewports muy estrechos (≤346 px) ---
+   La tarjeta «Por persona» es la columna derecha: con nowrap, un badge
+   más ancho que su tarjeta se sale por la derecha. Medido: «Por encima»
+   a 0.65rem / 6 px sale del borde de la tarjeta por debajo de ~378 px
+   y sale del propio viewport por debajo de ~346 px (a 320 px asomaría
+   ~12 px fuera de la pantalla y la página ganaría scroll horizontal).
+   Para no crear esa regresión, por debajo de 346 px se devuelve el
+   ajuste normal de línea (white-space: normal): el badge vuelve a
+   partirse en dos líneas y la tarjeta vuelve a ser más alta, pero todo
+   queda contenido dentro de la página. Es el mal menor a 320 px y queda
+   documentado en NOTA.md; arreglarlo del todo a 320 px exigiría
+   acortar el texto del badge o cambiar la rejilla, fuera del alcance
+   de este lote (ver NOTA.md).
+   Selector propio de Compras (.stat-grid--shopping): no afecta a ningún
+   otro badge (Inicio, Calendario, Recetas) ni al resto de tarjetas.
+   ========================================================================== */
+
+@media (max-width: 640px) {
+  .stat-grid--shopping .badge {
+    white-space: nowrap;
+    font-size: 0.65rem;
+    padding: 3px 6px;
+  }
+}
+
+/* Guarda ≤346 px: sin nowrap, «Por encima del presupuesto» saldría del
+   viewport (~12 px a 320 px) y la página ganaría scroll horizontal.
+   Con ajuste normal el badge se parte en dos líneas y todo queda
+   contenido; la tarjeta vuelve a ser más alta solo en estos viewports
+   muy estrechos. Ver NOTA.md. */
+@media (max-width: 346px) {
+  .stat-grid--shopping .badge {
+    white-space: normal;
+  }
+}
+
+/* [0026-C-c] Galería por pasos en móvil: la miniatura va encima del
+   texto, a ancho completo (máx. 320 px), en vez de en fila junto a él. */
+@media (max-width: 640px) {
+  .recipe-step { flex-direction: column; }
+  .recipe-step__media-wrap { flex-basis: auto; width: 100%; max-width: 320px; }
+}
+
+/* ==========================================================================
+   [0026-C-d] Filas compactas del día en Inicio (diario estilo MyFitnessPal)
+   --------------------------------------------------------------------------
+   Sustituye las 4 tarjetas grandes (.meal-card en rejilla 2x2) por una
+   lista de 4 filas: miniatura de 56 px + primera línea «nombre · ración ·
+   kcal» + segunda línea de macros. SOLO Inicio usa estas clases: el
+   Calendario sigue usando .meal-card y su CSS no se toca.
+
+   Separadores: NO hay glifo «·» entre datos en las filas. Cada línea es
+   flex con wrap y gap, y cada dato es un span con white-space: nowrap:
+   la línea solo parte ENTRE datos completos, así que el separador no
+   puede quedar colgando al final de línea ni encabezando la siguiente
+   (H11; el .meta-item con nowrap de [0023] solo movió el problema).
+   La kcal va a la derecha (margin-left: auto) y en negrita: es el dato
+   que se consulta de un vistazo, como en MyFitnessPal.
+
+   Accesibilidad: las filas son <li> con botones y enlaces reales
+   dentro (nada de div role="button"); el título es el enlace al
+   detalle y lleva :focus-visible global (línea 99) más subrayado al
+   enfocar; los botones «Cambiar» conservan aria-expanded/controls.
+   ========================================================================== */
+
+.day-rows {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.day-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 12px;
+  min-width: 0;
+}
+.day-row__thumb {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  display: block;
+  border-radius: var(--radius-sm);
+}
+.day-row__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.day-row__main p { margin: 0; }
+.day-row__line1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.day-row__slot {
+  flex: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.day-row__title {
+  min-width: 0;
+  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1.3;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.day-row__title:hover,
+.day-row__title:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.day-row__serving {
+  flex: none;
+  white-space: nowrap;
+  font-size: 0.88rem;
+  color: var(--color-muted);
+}
+.day-row__kcal {
+  margin-left: auto;
+  flex: none;
+  white-space: nowrap;
+  font-weight: 800;
+  font-size: 1rem;
+}
+.day-row__line2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 0.88rem;
+  color: var(--color-muted);
+}
+.day-row__line2 > span { white-space: nowrap; }
+.day-row__note {
+  font-size: 0.88rem;
+  color: var(--color-muted);
+}
+.day-row__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* El panel «Cambiar» hereda el ancho de la fila: la lista de candidatas
+   usa los mismos botones .recipe-card que la tarjeta antigua. */
+.day-row__main > div[id^="swap-"] { margin-top: 8px; }
+.day-row__main > div[id^="swap-"] ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.day-row__main > div[id^="swap-"] h4 { margin: 0; }
+/* Metadatos de la candidata («15 min» / «162 kcal»): sin «·», flex con
+   gap; la línea solo parte entre datos completos. */
+.day-row__swap-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.day-row__swap-meta > span { white-space: nowrap; }
+
+/* [0026-C-d] Móvil ≤640 px: miniatura de 48 px; el resto fluye igual
+   (la primera línea parte entre datos, nunca dentro de uno). */
+@media (max-width: 640px) {
+  .day-row { padding: 10px; gap: 10px; }
+  .day-row__thumb { flex-basis: 48px; width: 48px; height: 48px; }
+}
+
+/* ==========================================================================
+   [0026-C-e] Pie de página y copia de seguridad
+   ========================================================================== */
+
+/* El pie vive dentro de .app-shell (flex column, min-height 100vh): con
+   margin-top auto queda abajo cuando la página es corta. */
+.app-footer {
+  margin-top: auto;
+  padding-top: 32px;
+  display: grid;
+  gap: 16px;
+}
+.app-footer__note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.88rem;
+}
+
+/* La sección reutiliza .section-card (fondo, borde, radio, sombra); aquí
+   solo van sus huecos internos. */
+.backup-section__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.backup-section__summary {
+  margin: 8px 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+/* El input de archivo no se ve: lo abre el botón «Importar copia…». */
+.backup-section__file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+@media (max-width: 640px) {
+  .backup-section__actions .btn { flex: 1 1 auto; }
+}
+
+/* ==========================================================================
+   [0027] Nivel A — Pulido de intuición y profesionalidad (propuesta
+   [0026], nivel A: A1–A11)
+   Fragmento para AÑADIR AL FINAL de src/styles.css (gana por cascada).
+   NO toca la cabecera de styles.css ni :root y no cambia datos, precios,
+   nutrientes, generador, localStorage existente ni impresión. Solo
+   presentación y marcado (las clases nuevas las ponen las páginas).
+   ========================================================================== */
+
+/* --- A8: la pastilla del hero también envuelve entre datos --------------
+   .hero-kicker ya es inline-flex con gap: aquí solo se le deja envolver.
+   [0028] SIN separador ::before con «·»: igual que en .meta-line, el
+   separador viajaba pegado al dato siguiente y encabezaba la segunda
+   línea al partir («· Hoy es el día 1» en el hero de Calendario, visto
+   en la comprobación visual de [0027] a 1920 px). La separación la hace
+   el gap, como en las filas de Inicio. */
+.hero-kicker { flex-wrap: wrap; }
+.hero-kicker > * { white-space: nowrap; }
+
+/* --- [0033] Separador visible entre la fecha y «Tu plan mensual» -----
+   En el hero de Inicio la pastilla se leía junta («HOY MIÉRCOLES, 9 DE
+   DICIEMBRE DE 2026 TU PLAN MENSUAL», comprobación visual de [0032] a
+   1920 px): los 3 spans llevan el mismo estilo y solo los separaba el
+   gap de 6px, así que la fecha y la etiqueta parecían una sola frase.
+   La última span (la etiqueta) lleva ahora una divisoria a su
+   izquierda con su propio padding: el separador viaja pegado a la
+   etiqueta (es su borde, no un glifo ::before), así que nunca puede
+   quedar suelto al principio de una línea (lección de [0028]).
+   Solo afecta al hero de página (.page-hero): la pastilla de
+   Onboarding («Empezamos tu plan» / «Paso X de 3», dentro de
+   .section-card.onboarding) no se toca, y las pastillas de texto
+   plano de Calendario, Recetas y Compras no tienen spans. */
+.page-hero .hero-kicker > span:last-child {
+  border-left: 1px solid var(--color-border-strong);
+  padding-left: 8px;
+}
+
+/* --- A8: el detalle de gramos de Compras es flex aunque su regla base
+   (.cart-row__name small) lo ponga en block: sin flex, el ::before
+   quedaría como texto en línea y la línea podría partir antes de él. */
+.cart-row__detail.meta-line { display: flex; }
+
+/* --- A11: solo visible para lectores de pantalla (anuncio del cambio
+   de día en Inicio, sin anunciar el contenido entero de la sección). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- A11: los días del Calendario ya son <button> reales: heredan la
+   tipografía de la página (un botón sin esto usa la fuente del sistema)
+   y el cursor de clicable. El resto (padding, borde, fondo) ya lo da
+   .day-strip__day. */
+button.day-strip__day { font: inherit; cursor: pointer; }
+
+/* --- A3: tira de días por semanas en Inicio (semanas + «Hoy» fijo +
+   días de la semana visible): dos filas con su propio hueco. */
+.day-strip-weeks { display: grid; gap: 8px; }
+
+/* --- A2: fila de la siguiente comida y fila marcada como hecha --------
+   La siguiente lleva el borde de acento (misma marca que la tarjeta
+   seleccionada de Recetas); la hecha se atenúa (título y miniatura),
+   sin tachar: el plan sigue siendo el mismo, solo se marca el hueco. */
+.day-row--next {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent), var(--shadow-sm);
+}
+.day-row--done .day-row__title { color: var(--color-muted); }
+.day-row--done .day-row__thumb { opacity: 0.55; }
+
+/* --- A9: detalle del Calendario sin huérfanas en escritorio ------------
+   .meal-grid era auto-fill minmax(280px, 1fr): con 4 tarjetas, entre
+   ~904 y ~1200 px de viewport cabían 3 y la 4.ª quedaba huérfana en una
+   segunda fila. En escritorio (≥641 px) la rejilla es 2×2 fija; en móvil
+   sigue la regla base de 1 columna (≤640 px). Solo lo usa el detalle
+   del Calendario: Inicio ya usa .day-rows desde [0026-C-d]. */
+@media (min-width: 641px) {
+  .meal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* --- A9: filas de Compras con el centro aprovechado (escritorio) -------
+   Disponibilidad y alternativas iban apiladas a ancho completo en una
+   segunda línea ([0014]). En escritorio van en línea, lado a lado, en
+   vez de dos líneas apiladas; en móvil siguen apiladas (la regla base
+   de [0014] sigue vigente ahí). */
+@media (min-width: 641px) {
+  .week-list .cart-row__details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+  }
+}
+
+/* --- A5: el campo de preferencias es un fieldset, no un div ------------
+   Sin borde ni padding propios (el fieldset trae borde por defecto) y
+   con la leyenda con el mismo estilo que las etiquetas del formulario. */
+.form-card fieldset.form-group { border: 0; padding: 0; margin: 0; }
+.form-card fieldset.form-group legend {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-ink-soft);
+  padding: 0;
+}
+
+/* ==========================================================================
+   [0030] Nivel B — Flujo (propuesta [0026], nivel B: B1–B7)
+   Fragmento para AÑADIR AL FINAL de src/styles.css (gana por cascada).
+   NO toca la cabecera de styles.css ni :root y no cambia datos, precios,
+   nutrientes, generador, localStorage existente ni impresión. Solo
+   presentación y marcado (las clases nuevas las ponen las páginas y los
+   componentes nuevos).
+   ========================================================================== */
+
+/* --- B1: onboarding de primera visita ------------------------------------
+   Una sola tarjeta centrada (máx. 640 px): 3 preguntas, sin distracciones.
+   Las opciones de modo de vida son botones con dos líneas (etiqueta +
+   descripción); la activa lleva el borde de acento, como la tarjeta
+   seleccionada de Recetas. */
+.onboarding { max-width: 640px; margin: 0 auto; }
+.onboarding__options { display: grid; gap: 10px; }
+.onboarding__option {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+  font: inherit;
+  color: var(--color-ink);
+}
+.onboarding__option span:first-child { font-weight: 700; }
+.onboarding__option span:last-child { font-size: 0.88rem; color: var(--color-muted); }
+.onboarding__option:hover { border-color: var(--color-accent); }
+.onboarding__option--active {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+/* --- B2: vista previa al cambiar una receta ------------------------------
+   Caja de acento suave con la diferencia del día: la frase principal
+   (de X a Y kcal) y la lista de deltas (etiqueta a la izquierda, valor
+   con signo a la derecha). Sin «·» entre datos. */
+.swap-preview {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #bfe3d8;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
+}
+.swap-preview p { margin: 0; }
+.swap-preview__diff { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.swap-preview__diff li { display: flex; justify-content: space-between; gap: 12px; }
+.swap-preview__diff li span:last-child { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* --- B3: detalle de Recetas como panel lateral (escritorio) --------------
+   En escritorio (≥901 px) la lista y el detalle van lado a lado: la
+   lista es la primera columna y el detalle la segunda (400 px, fijo al
+   hacer scroll, con su propio scroll si es más alto que la ventana). En
+   móvil (≤900 px) apilan como hasta ahora: lista arriba, detalle
+   debajo, y la vista baja hasta el detalle al elegir una tarjeta. */
+@media (min-width: 901px) {
+  .recipes-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 16px;
+    align-items: start;
+  }
+  .recipe-detail {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+  }
+}
+
+/* --- B4: tachado de «comprado» en Compras ---------------------------------
+   La casilla va al inicio de la fila (22 px, color de acento). La clase
+   .cart-row--done ya existía (tacha el nombre): aquí solo se atenúan
+   además el precio y los detalles de la fila tachada. */
+.cart-row__check { flex: none; display: flex; }
+.cart-row__check input { width: 22px; height: 22px; margin: 0; accent-color: var(--color-accent); cursor: pointer; }
+.cart-row--done .cart-row__price,
+.cart-row--done .cart-row__details { opacity: 0.6; }
+
+/* --- B5: esqueletos de carga ----------------------------------------------
+   Bloques grises con brillo que se desplaza, para el cambio de día en
+   Inicio y de semana en Calendario (150 ms, ver las páginas): el
+   contenido no aparece de golpe. Sin animación con
+   prefers-reduced-motion. */
+.skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, #eef0f2 25%, #e2e5e8 50%, #eef0f2 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.2s infinite;
+}
+@keyframes skeleton-shimmer {
+  to { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+.skeleton--thumb { flex: 0 0 56px; width: 56px; height: 56px; }
+.skeleton--line { height: 14px; width: 60%; }
+.skeleton--line-wide { width: 85%; }
+.skeleton--block { min-height: 120px; }
+.skeleton--chip { flex: 1; min-height: 64px; border-radius: var(--radius-md); }
+.skeleton-stack { flex: 1; display: grid; gap: 8px; align-content: start; }
+.day-row--skeleton { align-items: center; }
+
+/* --- B6: modo cocina -------------------------------------------------------
+   El paso actual en grande (1.4 rem), con su ilustración y el contador
+   «Paso X de N». La temperatura y el tiempo van en el texto del paso
+   (no hay campo estructurado de temperatura en el catálogo); el total
+   de minutos va en la línea de metadatos. */
+.cook-mode__counter { font-weight: 700; color: var(--color-accent-deep); }
+/* [0034] En modo cocina la ilustración ocupa todo el ancho del panel
+   (máx. 360 px): antes solo fijaba max-width y heredaba los 112 px de
+   .recipe-step__media, así que se veía diminuta con texto ilegible. */
+.cook-mode__media { width: 100%; max-width: 360px; flex: none; margin-bottom: 12px; }
+.cook-mode__step { font-size: 1.4rem; line-height: 1.5; font-weight: 600; }
+
+/* ==========================================================================
+   [0038] Vista móvil a 390 px: frases largas en .meta-line que no
+   pueden partirse (auditoría móvil 2026-12-09 con Playwright y
+   emulación iPhone 13, sobre main 0ff1c8db)
+   ========================================================================== */
+
+/* Causa raíz: `.meta-line > *` lleva `white-space: nowrap` (regla de
+   [0027-A8], pensada para datos cortos: «30 días», «5 semanas»,
+   «Pasivo / Sedentario»). Dos frases largas iban dentro de un span de
+   `.meta-line` y no podían partirse, así que su min-content ensanchaba
+   toda la página: el viewport de layout se expandía a 504 px en
+   Inicio/Recetas (nota del pie, 488 px) y a 546 px en Calendario
+   (fecha del héroe), y la barra inferior fija (left: 0; right: 0, tan
+   ancha como el viewport) dejaba «Compras» fuera de la pantalla a
+   390 px. La barra en sí no era el problema: es víctima, no culpable,
+   y no se toca. Las tiras de días/chips (day-strip) son desplazables
+   por diseño y tampoco se tocan; el <p class="visually-hidden"> es
+   solo para lectores de pantalla (falso positivo de la auditoría).
+   Solo presentación: sin tocar generador, catálogo, pesos, boosters
+   ni lógica. Las dos reglas ganan por cascada (van al final) y por
+   especificidad a `.meta-line > *`. */
+.app-footer__note.meta-line > span { white-space: normal; }
+.page-hero .meta-line > span { white-space: normal; }
+
+/* Defensa: los hijos del pie y del héroe pueden encoger por debajo
+   de su min-content (el texto envuelve dentro); un contenido largo
+   futuro no vuelve a ensanchar la página. No recorta nada: solo deja
+   que el texto parta. */
+.app-footer > * { min-width: 0; }
+.page-hero > * { min-width: 0; }
