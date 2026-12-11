@@ -320,14 +320,15 @@ describe("cambios manuales del calendario y lista de la compra", () => {
         closeTo(item.gramsNeeded, expectedGrams.get(item.foodId) ?? 0, 1, `gramos de ${item.foodId}`);
         const food = foodMap[item.foodId];
         assert.ok(food, `el alimento ${item.foodId} debe existir en el catálogo`);
-        const product = food.supermarkets.find((entry) => entry.chain === item.chain);
-        assert.ok(product, `debería haber un producto de ${item.chain} para ${food.name}`);
+        // [P5] Envases y coste salen del catálogo curado de precios
+        // reales de Mercadona (o de la estimación marcada si el
+        // alimento no tiene precio verificado), no de catalog.ts.
         assert.equal(
           item.packsNeeded,
-          Math.max(1, Math.ceil(item.gramsNeeded / product.packSizeGrams)),
+          Math.max(1, Math.ceil(item.gramsNeeded / item.packSizeGrams)),
           `packs de ${item.foodId}`,
         );
-        closeTo(item.estimatedCost, item.packsNeeded * product.price, 0.01, `coste de ${item.foodId}`);
+        closeTo(item.estimatedCost, item.packsNeeded * item.packPrice, 0.01, `coste de ${item.foodId}`);
       }
     }
     assert.ok(itemCount > 0, "la compra no debe estar vacía");

@@ -14,6 +14,36 @@ Historial secuencial del proyecto para reanudar el trabajo sin depender del cont
 
 Cada entrada se numera de forma secuencial, incluye timestamp, contexto previo, cambios realizados, razon tecnica, impacto y estado resultante. Cuando el detalle completo es demasiado extenso, este archivo resume y delega el desglose exhaustivo a `docs/registro-continuidad.md`.
 
+## [P5] 2026-12-11 - Precios reales de Mercadona (pendiente de aprobación de subida)
+
+### Contexto previo
+
+La P2.1 quedó en main (`1a912c99`) y verificada en vivo. David eligió el 2026-12-11 «Precios reales de Mercadona» como siguiente frente, por delante de recetas ligeras para perder peso y nombre/dominio definitivos. Diseño previo en `plan/precios-reales.md` (investigación del 2026-12-10): sin API oficial, API interna desautorizada por robots.txt, Consum sin vía programática; v1 = catálogo curado solo Mercadona con actualización manual/semanal y total como estimación fechada.
+
+### Cómo se obtuvieron los precios
+
+Las fichas públicas de `tienda.mercadona.es` exigen código postal y no muestran el precio en la lectura pública sin sesión (verificado el 2026-12-11), y su `robots.txt` desautoriza `/api`, así que no se usa la API interna ni scraping masivo. Los precios se leyeron en las fichas públicas de QuéFalta (quefalta.es), que publica los precios de la tienda online de Mercadona con fecha (9 de diciembre de 2026) y precio por kilo/litro; es su precio de referencia de la Comunidad de Madrid y puede variar según la zona y la tienda, cosa que la app dice. Cada precio lleva fuente y fecha, o no va.
+
+### Cambios
+
+- **Catálogo curado** (`src/data/mercadonaPrices.ts`, nuevo): 36 de los 38 alimentos con producto real de Mercadona, formato, gramos útiles por envase (en legumbres cocidas, peso escurrido), precio por envase, precio por kg/l publicado, URL de la ficha de QuéFalta como fuente y URL oficial de Mercadona cuando se conoce. Sin precio verificado: levadura nutricional (no aparece en QuéFalta; posible descatalogado en la tienda online) y patata (malla fresca no localizada). Formatos reales que diferían de la estimación anterior: pechuga de pollo en lonchas 200 g (no 400 g), tofu Hacendado 275 g, chocolate Classic extrafino 125 g, cacao 265 g, mermelada y salsa de tomate 400 g, bacón en cintas 260 g, lechuga iceberg cortada 250 g, brócoli pieza ~450 g, tomate pera 1,2 kg, calabaza partida ~670 g.
+- **Compra** (`src/lib/generator.ts`, `src/types.ts`): `toShoppingList` calcula envases y coste con el catálogo curado; sin precio verificado cae a la estimación anterior con `priceVerified=false`. La selección de recetas no cambia (el generador sigue puntuando con `catalog.ts`), así que el plan es el mismo y solo cambia el coste. Inicio y Compras muestran el mismo total, con «Precios de Mercadona a 9 dic 2026; total estimado». Diferencia residual documentada: el €/ración de cada receta y el delta de precio al cambiar receta siguen siendo estimación interna.
+- **UI** (`src/pages/ShoppingPage.tsx`, `src/pages/HomePage.tsx`, `src/styles.css`): aviso con fecha, total estimado, descargo de no afiliación y precio válido el de la tienda; cada producto enseña producto real, formato, precio por envase y por kg/l y enlace «fuente del precio»; el sin verificar lleva insignia «Precio estimado sin verificar». La exportación de la lista (texto y CSV) lleva la fecha y marca el sin verificar.
+- **Mantenimiento** (`docs/mantenimiento.md`, `scripts/measure-prices.ts`): procedimiento de refresco semanal manual en ~15 minutos recorriendo las URLs del propio catálogo, comprobando precio y formato, y midiendo con `scripts/measure-prices.ts` antes de subir. Sin cron ni servicios de pago.
+
+### Medido
+
+- Plan por defecto: **183,75 €** con precios reales frente a 198,21 € de la estimación anterior (−14,46 €, −7,3 %); 34 productos, 33 con precio verificado (97,1 %; solo la patata sin verificar en la lista). Día 1 en 2129 kcal y objetivo 2150, sin moverse.
+- Los 16 modos/variantes medidos (4 modos × base/vegetariano/vegano/sin gluten) quedan dentro de 250 €: de 148,67 € (vegano Pasivo) a 230,45 € (vegano Muy activo, antes 241,04 €). Cobertura de precio verificado en lista: 95,5–97,1 % según variante; la levadura nutricional nunca entra en la lista.
+- Con precios reales, comida + cápsula de algas (13,01 €/mes) entra en 250 € en los 4 modos y también en vegano/vegetariano Muy activo (243,46 € y 238,77 €), donde antes no entraba; el anclaje de `test/omega3.test.ts` se actualiza y el de packs/coste de `test/generator.test.ts` pasa a comprobar contra el catálogo curado.
+- Tests 401/401 (396 de la base + 5 nuevos de precios; el fixture de exportación se actualiza a los campos nuevos). Build OK con typecheck de API.
+- Verificación visual local en escritorio 1920 y móvil 390 de Compras con precios y fecha e Inicio con el total fechado (ver informe de la pieza).
+
+### Pendiente tras la aprobación de subida
+
+- Subida a main en un solo envío agrupado y verificación en vivo de Compras con precios fechados.
+- Nombre final, recetas ligeras para perder peso y Consum como fuente de precios, como ya estaba pendiente.
+
 ## [P2.1] 2026-12-11 - Crear mi perfil tras saltar el onboarding (pendiente de aprobación de subida)
 
 ### Contexto previo

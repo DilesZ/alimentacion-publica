@@ -27,7 +27,10 @@ const groups: ShoppingSectionGroup[] = [
         packsNeeded: 2,
         estimatedCost: 2.4,
         availability: "alta",
-        alternatives: []
+        alternatives: [],
+        packSizeGrams: 400,
+        packPrice: 1.2,
+        priceVerified: true
       }
     ]
   },
@@ -44,7 +47,10 @@ const groups: ShoppingSectionGroup[] = [
         packsNeeded: 1,
         estimatedCost: 1.05,
         availability: "media",
-        alternatives: ["Manzana"]
+        alternatives: ["Manzana"],
+        packSizeGrams: 800,
+        packPrice: 1.05,
+        priceVerified: false
       }
     ]
   }
@@ -68,7 +74,7 @@ describe("buildShoppingText", () => {
     const text = buildShoppingText([], 0, meta);
     assert.match(text, /Lista de la compra/);
     assert.match(text, /Total del mes: 0 €/);
-    assert.doesNotMatch(text, /Mercadona/);
+    assert.doesNotMatch(text, /Mercadona ·/);
   });
 });
 
@@ -76,7 +82,7 @@ describe("buildShoppingCsv", () => {
   it("cabecera y una fila por producto con «;» y coma decimal", () => {
     const csv = buildShoppingCsv(groups);
     const lines = csv.split("\n");
-    assert.equal(lines[0], "producto;cadena;sección;gramos;envases;precio €");
+    assert.equal(lines[0], "producto;cadena;sección;gramos;envases;precio €;precio_envase €;precio_verificado");
     assert.match(lines[1], /Garbanzos cocidos;Mercadona;Legumbres;1200;2;2,4/);
   });
 
@@ -86,7 +92,7 @@ describe("buildShoppingCsv", () => {
   });
 
   it("con la lista vacía solo queda la cabecera", () => {
-    assert.equal(buildShoppingCsv([]), "producto;cadena;sección;gramos;envases;precio €");
+    assert.equal(buildShoppingCsv([]), "producto;cadena;sección;gramos;envases;precio €;precio_envase €;precio_verificado");
   });
 });
 

@@ -1,4 +1,5 @@
 import { foodMap, mealLabels, recipes } from "../data/catalog";
+import { mercadonaPrices } from "../data/mercadonaPrices";
 import {
   DayPlan,
   EAT_OUT_MAX_KCAL,
@@ -717,20 +718,38 @@ export const toShoppingList = (days: DayPlan[]): { shoppingList: ShoppingSection
     const food = findFood(foodId);
     const mercadonaProduct = food.supermarkets.find(p => p.chain === "Mercadona");
     const chosenProduct = mercadonaProduct ?? [...food.supermarkets].sort((left, right) => left.price / left.packSizeGrams - right.price / right.packSizeGrams)[0];
-    const packsNeeded = Math.max(1, Math.ceil(gramsNeeded / chosenProduct.packSizeGrams));
-    const estimatedCost = round(packsNeeded * chosenProduct.price);
+    // [P5] Precio real del catálogo curado de Mercadona si existe; si
+    // no (levadura nutricional y patata, sin precio verificado), se
+    // mantiene la estimación anterior y el item lo declara con
+    // priceVerified=false para que la UI lo marque. La selección de
+    // recetas del generador no cambia: sigue puntuando con las
+    // estimaciones de catalog.ts (costPerServing), así que el plan es
+    // el mismo y solo cambia el coste de la compra.
+    const realPrice = mercadonaPrices[foodId];
+    const packSizeGrams = realPrice?.packSizeGrams ?? chosenProduct.packSizeGrams;
+    const packPrice = realPrice?.price ?? chosenProduct.price;
+    const packsNeeded = Math.max(1, Math.ceil(gramsNeeded / packSizeGrams));
+    const estimatedCost = round(packsNeeded * packPrice);
 
     return {
       foodId,
       productName: food.name,
-      chain: chosenProduct.chain,
+      chain: "Mercadona" as const,
       section: chosenProduct.section,
       gramsNeeded: round(gramsNeeded),
       packsNeeded,
       estimatedCost,
       availability: chosenProduct.availability,
       alternatives: food.alternativeIds.map((id) => foodMap[id]?.name).filter(Boolean),
-      url: chosenProduct.url
+      url: realPrice?.mercadonaUrl ?? chosenProduct.url,
+      mercadonaProductName: realPrice?.productName,
+      formatLabel: realPrice?.formatLabel,
+      packSizeGrams,
+      packPrice,
+      pricePerUnit: realPrice?.pricePerUnit,
+      priceUnit: realPrice?.priceUnit,
+      priceVerified: Boolean(realPrice),
+      priceSourceUrl: realPrice?.sourceUrl
     };
   });
 

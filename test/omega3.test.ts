@@ -135,22 +135,16 @@ describe("omega-3 [0043-L1]: aceite de algas como suplemento, no como ingredient
     assert.ok(ALGAE_OIL_ALTERNATIVE.monthlyCostEur < ALGAE_OIL_SUPPLEMENT.monthlyCostEur);
   });
 
-  it("comida + suplemento entra en 250 €/mes (Muy activo, por 0,13 €)", () => {
-    // Pasivo 198,21 + 13,01 = 211,22 € (medido [0047-L2]). Muy activo
-    // ya rozaba el tope con solo la comida: en [0043] eran 239,57 €
-    // y con el suplemento pasaba a 252,58 €, así que en ese modo el
-    // suplemento era opcional y va fuera del presupuesto de la compra;
-    // se anclaba el número para que no se escondiera el desvío.
-    // [0047-L2] El ancla cambia de signo: la cena con lino (873,8
-    // kcal) ajusta mejor al hueco de Muy activo y el generador
-    // reelige combinaciones más baratas: la comida baja de 243,62 a
-    // 236,86 € y comida + algas queda en 249,87 €, dentro de 250 €
-    // por 0,13 €. El margen es mínimo: cualquier cambio futuro puede
-    // devolverlo por encima y el suplemento volvería a ser opcional
-    // en Muy activo (la UI lo decide por el mismo cálculo, ver
-    // monthlyCostWithAlgaeOil). En las variantes de Muy activo sigue
-    // sin entrar (vegano 241,04 + 13,01 = 254,05 €; vegetariano
-    // 238,92 + 13,01 = 251,93 €).
+  it("comida + suplemento entra en 250 €/mes en los 4 modos [P5]", () => {
+    // Pasivo 183,75 + 13,01 = 196,76 € y Muy activo 211,80 + 13,01 =
+    // 224,81 € con precios reales de Mercadona [P5] (antes, con la
+    // estimación anterior, Muy activo entraba por solo 0,13 €:
+    // 236,86 + 13,01 = 249,87 €). Con precios reales también entran
+    // las variantes de Muy activo (vegano 230,45 + 13,01 = 243,46 €;
+    // vegetariano 225,76 + 13,01 = 238,77 €), así que el suplemento
+    // deja de ser opcional por presupuesto en ningún modo medido; la
+    // UI sigue decidiéndolo por el mismo cálculo
+    // (monthlyCostWithAlgaeOil).
     for (const mode of ["pasivo", "poco_activo", "activo"] as LifestyleMode[]) {
       const plan = plans.get(mode)!;
       assert.ok(monthlyCostWithAlgaeOil(plan.totalEstimatedCost) <= 250,
@@ -158,9 +152,9 @@ describe("omega-3 [0043-L1]: aceite de algas como suplemento, no como ingredient
     }
     const veryActive = plans.get("muy_activo")!;
     assert.ok(monthlyCostWithAlgaeOil(veryActive.totalEstimatedCost) <= 250,
-      `muy_activo: comida + algas ${monthlyCostWithAlgaeOil(veryActive.totalEstimatedCost)} € <= 250 € (margen 0,13 €)`);
-    assert.ok(monthlyCostWithAlgaeOil(veryActive.totalEstimatedCost) > 245,
-      `muy_activo: comida + algas ${monthlyCostWithAlgaeOil(veryActive.totalEstimatedCost)} € debería seguir cerca del tope (> 245 €)`);
+      `muy_activo: comida + algas ${monthlyCostWithAlgaeOil(veryActive.totalEstimatedCost)} € <= 250 €`);
+    assert.ok(monthlyCostWithAlgaeOil(veryActive.totalEstimatedCost) > 220,
+      `muy_activo: comida + algas ${monthlyCostWithAlgaeOil(veryActive.totalEstimatedCost)} € debería seguir siendo el modo más caro (> 220 €)`);
   });
 
   it("la línea del suplemento es visible en Inicio y se marca opcional si supera el presupuesto", () => {

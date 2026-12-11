@@ -5,6 +5,7 @@ import { usePageMeta } from "../app/usePageMeta";
 import { Onboarding } from "../components/Onboarding";
 import { SwapPreviewPanel } from "../components/SwapPreview";
 import { mealLabels } from "../data/catalog";
+import { MERCADONA_PRICE_DATE_LABEL } from "../data/mercadonaPrices";
 import { applyOverridesToDays, getAllowedRecipesByMeal } from "../lib/generator";
 import { buildDayRows } from "../lib/dayRows";
 import { watchNutrients } from "../lib/coverage";
@@ -530,6 +531,11 @@ export default function HomePage() {
           <span className="stat-label">productos en la lista de la compra</span>
         </div>
         </div>
+        {/* [P5] El coste sale de la misma lista que Compras, con precios
+            reales de Mercadona fechados; total estimado. */}
+        <p className="helper-text">
+          Precios de Mercadona a {MERCADONA_PRICE_DATE_LABEL}; total estimado.
+        </p>
       </section>
 
       {/* TIRA DE DÍAS POR SEMANAS — [0027-A3] como en Calendario: antes

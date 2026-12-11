@@ -8,6 +8,7 @@ import { formatLongDate, formatWeekRange } from "../lib/dates";
 import { getPageIllustration } from "../lib/media";
 import { formatNumber } from "../lib/nutrition";
 import { buildShoppingCsv, buildShoppingText, downloadText, shoppingExportFileName } from "../lib/shoppingExport";
+import { MERCADONA_PRICE_DATE_LABEL } from "../data/mercadonaPrices";
 
 type CartState = Record<string, number>;
 
@@ -141,6 +142,13 @@ export default function ShoppingPage() {
           <span>
             {plan.input.people} {plan.input.people === 1 ? "persona" : "personas"}
           </span>
+        </p>
+        {/* [P5] Precios reales de Mercadona con fecha: el total es una
+            estimación a partir de envases enteros. */}
+        <p className="notice" role="status">
+          Precios de Mercadona a {MERCADONA_PRICE_DATE_LABEL}; total estimado. Precios orientativos de la
+          tienda online, pueden variar según la zona y la tienda; el precio válido es el de la tienda. La
+          app no está afiliada a Mercadona.
         </p>
         {hasOverrides ? (
           <p className="notice" role="status" aria-live="polite">
@@ -372,6 +380,30 @@ export default function ShoppingPage() {
                         </div>
                       </div>
                       <div className="cart-row__details">
+                        {/* [P5] Producto real de Mercadona con formato y
+                            precio por envase; sin precio verificado se
+                            marca como estimación. */}
+                        {item.priceVerified ? (
+                          <small className="cart-row__detail">
+                            {item.mercadonaProductName}
+                            {item.formatLabel ? ` · ${item.formatLabel}` : ""} · {formatNumber(item.packPrice)} €
+                            {item.pricePerUnit && item.priceUnit
+                              ? ` (${formatNumber(item.pricePerUnit)} €/${item.priceUnit})`
+                              : ""}
+                            {item.priceSourceUrl ? (
+                              <>
+                                {" · "}
+                                <a href={item.priceSourceUrl} target="_blank" rel="noopener noreferrer">
+                                  fuente del precio
+                                </a>
+                              </>
+                            ) : null}
+                          </small>
+                        ) : (
+                          <small className="cart-row__detail">
+                            <span className="badge badge--unverified">Precio estimado sin verificar</span>
+                          </small>
+                        )}
                         <small className="cart-row__detail">Disponibilidad: {item.availability === "alta" ? "Alta" : "Media"}</small>
                         {item.alternatives.length > 0 ? (
                           <small className="cart-row__detail">Alternativas: {item.alternatives.join(", ")}</small>
@@ -449,6 +481,7 @@ export default function ShoppingPage() {
         <p className="meta-line">
           <span>{flatItems.length} productos</span>
           <span>{formatNumber(effectiveShopping.totalEstimatedCost)} € total estimado</span>
+          <span>Precios de Mercadona a {MERCADONA_PRICE_DATE_LABEL}</span>
           <span>{plan.input.people} personas</span>
         </p>
         {effectiveShopping.shoppingList.map((group) => (

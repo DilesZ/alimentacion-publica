@@ -2583,3 +2583,6 @@ button.day-strip__day { font: inherit; cursor: pointer; }
   .account-panel__form { max-width: none; }
   .top-nav__account { padding: 6px 10px; font-size: 0.9rem; }
 }
+
+/* [P5] Precio estimado sin verificar en la lista de la compra. */
+.badge--unverified { background: var(--color-warn-soft); border-color: #f5d9a8; color: var(--color-warn); }

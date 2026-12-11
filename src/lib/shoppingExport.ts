@@ -22,6 +22,7 @@
 // no descarga nada (la descarga vive en la página, mismo patrón que
 // downloadBackupText en src/lib/backup.ts).
 import { formatNumber } from "./nutrition";
+import { MERCADONA_PRICE_DATE_LABEL } from "../data/mercadonaPrices";
 import type { ShoppingSectionGroup } from "../types";
 
 export interface ShoppingExportMeta {
@@ -46,13 +47,15 @@ export function buildShoppingText(
   const lines: string[] = [
     "Lista de la compra — Planificador Saludable",
     `Plan del ${meta.startDateLabel} al ${meta.endDateLabel} · ${meta.days} días · ${meta.people} ${meta.people === 1 ? "persona" : "personas"}`,
+    // [P5] Precios reales de Mercadona fechados; total estimado.
+    `Precios de Mercadona a ${MERCADONA_PRICE_DATE_LABEL}; total estimado`,
     ""
   ];
   for (const group of groups) {
     lines.push(`${group.chain} · ${group.section}`);
     for (const item of group.items) {
       lines.push(
-        `  - ${item.productName} — ${formatNumber(item.gramsNeeded)} g (${item.packsNeeded} ${item.packsNeeded === 1 ? "envase" : "envases"}) — ${formatNumber(item.estimatedCost)} €`
+        `  - ${item.productName} — ${formatNumber(item.gramsNeeded)} g (${item.packsNeeded} ${item.packsNeeded === 1 ? "envase" : "envases"}) — ${formatNumber(item.estimatedCost)} €${item.priceVerified ? "" : " (precio estimado sin verificar)"}`
       );
     }
     lines.push("");
@@ -68,7 +71,7 @@ const csvField = (value: string | number): string => {
 
 /** Lista mensual como CSV (separador «;», coma decimal, formato es-ES). */
 export function buildShoppingCsv(groups: ShoppingSectionGroup[]): string {
-  const lines = ["producto;cadena;sección;gramos;envases;precio €"];
+  const lines = ["producto;cadena;sección;gramos;envases;precio €;precio_envase €;precio_verificado"];
   for (const group of groups) {
     for (const item of group.items) {
       lines.push(
@@ -78,7 +81,9 @@ export function buildShoppingCsv(groups: ShoppingSectionGroup[]): string {
           csvField(group.section),
           csvField(formatNumber(item.gramsNeeded)),
           csvField(item.packsNeeded),
-          csvField(formatNumber(item.estimatedCost))
+          csvField(formatNumber(item.estimatedCost)),
+          csvField(formatNumber(item.packPrice)),
+          csvField(item.priceVerified ? "sí" : "no")
         ].join(";")
       );
     }

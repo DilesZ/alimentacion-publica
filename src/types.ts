@@ -232,6 +232,18 @@ export interface ShoppingListItem {
   availability: "alta" | "media";
   alternatives: string[];
   url?: string;
+  // Precios reales de Mercadona [P5]: producto real, formato y precio
+  // por envase del catálogo curado (src/data/mercadonaPrices.ts).
+  // priceVerified=false cuando el alimento no tiene precio verificado
+  // y se usa la estimación anterior de catalog.ts; la UI lo marca.
+  mercadonaProductName?: string;
+  formatLabel?: string;
+  packSizeGrams: number;
+  packPrice: number;
+  pricePerUnit?: number;
+  priceUnit?: "kg" | "l";
+  priceVerified: boolean;
+  priceSourceUrl?: string;
 }
 
 export interface ShoppingSectionGroup {

@@ -138,6 +138,71 @@ La [0032] quedó en main (head `b49cde26`, UN solo envío grande por espejo) y e
 - Tipo de cambio: edicion
 - Detalle tecnico: entrada [0033] en los 5 docs con la causa raíz; la técnica anota la corrección en los párrafos A1 (anillo) y A8 (pastilla del hero); el manual aclara que el texto del anillo cabe con margen y que la pastilla separa la fecha de la etiqueta; el README actualiza la línea de validación a 235 tests.
 
+## [P5] 2026-12-11 - feat: precios reales de Mercadona con catálogo curado (pendiente de aprobación de subida)
+
+#### Contexto previo
+
+Base main HEAD `1a912c99` (tras la P2.1, verificada en vivo). David eligió el 2026-12-11 a las 21:11 CET «Precios reales de Mercadona» como siguiente frente de mejora, por delante de recetas ligeras para perder peso y nombre/dominio definitivos. El diseño ya investigado (`plan/precios-reales.md`, 2026-12-10) fijaba la v1: catálogo curado solo Mercadona, actualización manual/semanal, total como estimación con fecha; sin API oficial, API interna desautorizada por robots.txt y Consum sin vía programática.
+
+#### Cómo se obtuvieron los precios
+
+Verificado el 2026-12-11: las fichas públicas de `tienda.mercadona.es/product/...` piden código postal y no muestran el precio en la lectura pública sin sesión, y `robots.txt` desautoriza `/api`. No se usa la API interna ni scraping masivo. Los precios se leyeron producto a producto en las fichas públicas de QuéFalta (quefalta.es), que publica los precios de la tienda online de Mercadona con fecha (9 de diciembre de 2026) y precio por kilo/litro. Límite honesto: es el precio de referencia de la Comunidad de Madrid que usa QuéFalta, no el almacén de Valencia; puede variar según la zona y la tienda, y la UI lo dice con descargo de no afiliación. Cada entrada del catálogo enlaza su ficha de QuéFalta como fuente y la oficial de Mercadona cuando se conoce.
+
+#### Cambios realizados
+
+- Archivo: `src/data/mercadonaPrices.ts`
+- Tipo de cambio: nuevo
+- Detalle tecnico: catálogo curado de 36 de los 38 alimentos del catálogo de recetas: producto real, formato, gramos útiles por envase (legumbres cocidas por peso escurrido; piezas de fruta/verdura por peso de referencia), precio por envase, precio por kg/l publicado, `sourceUrl` (QuéFalta) y `mercadonaUrl`. Constantes `MERCADONA_PRICE_DATE` (2026-12-09), `MERCADONA_PRICES_CHECKED_AT` (2026-12-11) y `UNVERIFIED_PRICE_FOOD_IDS` (levadura nutricional: no aparece en QuéFalta, posible descatalogado en la tienda online; patata: malla fresca no localizada). Formatos reales distintos a la estimación anterior: pollo en lonchas 200 g, tofu Hacendado 275 g, chocolate Classic extrafino 125 g, cacao 265 g, mermelada/salsa 400 g, bacón 260 g, lechuga 250 g, brócoli ~450 g, tomate pera 1,2 kg, calabaza partida ~670 g, huevos medianos M sin unidades publicadas (se mantiene docena ~600 g y no se muestra €/kg).
+- Archivo: `src/lib/generator.ts`, `src/types.ts`
+- Tipo de cambio: edicion
+- Detalle tecnico: `toShoppingList` calcula envases y coste con el catálogo curado; sin precio verificado cae a la estimación de `catalog.ts` con `priceVerified=false`. `ShoppingListItem` gana `mercadonaProductName`, `formatLabel`, `packSizeGrams`, `packPrice`, `pricePerUnit`, `priceUnit`, `priceVerified` y `priceSourceUrl`. La selección de recetas no cambia: el generador sigue puntuando con `costPerServing` de `catalog.ts`, así que el plan generado es idéntico y solo cambia el coste de la compra. Inicio y Compras salen del mismo `totalEstimatedCost`. Diferencia residual: el €/ración de cada receta y el delta de precio del cambio de receta siguen siendo estimación interna, documentado en README.
+- Archivo: `src/pages/ShoppingPage.tsx`, `src/pages/HomePage.tsx`, `src/styles.css`, `src/lib/shoppingExport.ts`
+- Tipo de cambio: edicion
+- Detalle tecnico: aviso «Precios de Mercadona a 9 dic 2026; total estimado» con descargo en Compras y nota fechada bajo el resumen de Inicio; cada producto enseña producto real, formato, precio por envase y por kg/l y enlace «fuente del precio»; el sin verificar lleva insignia «Precio estimado sin verificar» (`.badge--unverified`). La exportación texto/CSV lleva la fecha, marca el sin verificar y el CSV añade `precio_envase €` y `precio_verificado`.
+- Archivo: `test/mercadonaPrices.test.ts`, `test/shoppingExport.test.ts`
+- Tipo de cambio: nuevo/edicion
+- Detalle tecnico: 5 tests nuevos (cada alimento verificado o declarado sin verificar, fuente y coherencia €/kg por precio, fechas fijadas, plan por defecto en 183,75 € con 33/34 verificados y día 1 en 2129 kcal, textos de fecha en Compras e Inicio); el fixture de exportación se actualiza a los campos nuevos y a la cabecera CSV nueva.
+- Archivo: `scripts/measure-prices.ts`, `docs/mantenimiento.md`
+- Tipo de cambio: nuevo/edicion
+- Detalle tecnico: script de medida reproducible (coste y cobertura en 4 modos × 4 variantes) y procedimiento de refresco semanal manual en ~15 minutos recorriendo las URLs del propio catálogo, comprobando precio y formato, sin cron ni servicios de pago.
+- Archivos: `README.md`, `CHANGELOG.md`, `docs/registro-continuidad.md`
+- Tipo de cambio: edicion
+- Detalle tecnico: entrada P5 con fuente, límites y medidas; README actualiza la validación a 401 tests.
+
+#### Razones del cambio
+
+- La compra era la otra promesa central de la app y seguía con precios estimados sin fecha ni fuente: un total «198 €» que nadie podía contrastar.
+- Catálogo curado pequeño (36 productos) en vez de republicar el catálogo de Mercadona: extracción parcial mínima, con fecha y enlace a la fuente, como recomendaba la investigación previa.
+- No tocar la puntuación del generador: cambiar los precios internos movería el plan entero y rompería anclajes nutricionales medidos; el coste real se aplica donde el usuario paga, en la lista.
+
+#### Problemas resueltos
+
+- Coste de la compra sin fuente ni fecha; Inicio y Compras ahora enseñan el mismo total fechado.
+
+#### Decisiones tecnicas tomadas
+
+- Fuente QuéFalta en vez de la API interna de Mercadona: robots.txt la desautoriza y las fichas oficiales no muestran precio sin código postal. Se acepta el límite de zona (referencia Madrid) declarándolo en la UI.
+- Alimentos sin precio verificado con estimación marcada, nunca precio inventado ni precio viejo disfrazado de actual.
+- Legumbres cocidas por peso escurrido (400 g) para contar tarros: es lo que usan las recetas.
+
+#### Dependencias anadidas o eliminadas
+
+- Ninguna.
+
+#### Configuraciones alteradas
+
+- Ninguna en Vercel ni Neon. Solo código y docs.
+
+#### Proximos pasos pendientes
+
+- Aprobación de subida de la P5 en un solo envío agrupado y verificación en vivo de Compras con precios fechados.
+- Refresco semanal de precios según `docs/mantenimiento.md`; buscar la malla de patatas y la levadura nutricional en cada refresco.
+- Nombre final, recetas ligeras para perder peso y Consum como fuente de precios, como ya estaba pendiente.
+
+#### Estado del proyecto
+
+- Pieza preparada en local sobre `1a912c99`: plan por defecto en 183,75 € con precios reales (antes 198,21 € estimados), 33/34 productos de la lista con precio verificado, los 16 modos/variantes medidos dentro de 250 € (máx. vegano Muy activo 230,45 €), día 1 en 2129 kcal y objetivo 2150 sin moverse. Tests y visual en el informe de la pieza.
+
 ## [P2.1] 2026-12-11 - fix: crear mi perfil tras saltar el onboarding (pendiente de aprobación de subida)
 
 #### Contexto previo
