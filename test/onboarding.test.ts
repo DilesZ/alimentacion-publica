@@ -83,28 +83,53 @@ describe("shouldShowOnboarding", () => {
   });
 });
 
-describe("buildOnboardingInput", () => {
-  it("construye la configuración con las 3 respuestas y los valores por defecto de siempre", () => {
-    const input = buildOnboardingInput({ people: 2, lifestyle: "activo", monthlyBudget: 300 });
-    assert.equal(input.people, 2);
+describe("buildOnboardingInput [P2]", () => {
+  // Formulario válido: el perfil de referencia (hombre, 40 años, 87 kg,
+  // 180 cm, sedentario, mantener) da 2160 kcal con el gancho
+  // customDailyTarget y el modo pasivo solo como sesgo de recetas.
+  const validForm = {
+    age: 40,
+    sex: "hombre",
+    weightKg: 87,
+    heightCm: 180,
+    activity: "sedentario",
+    goal: "mantener",
+    people: 1,
+    monthlyBudget: 250,
+    store: "mercadona",
+    diet: "omnivora",
+    allergies: ""
+  } as const;
+
+  it("construye la configuración con el objetivo personalizado (gancho)", () => {
+    const input = buildOnboardingInput({ ...validForm });
+    assert.equal(input.people, 1);
     assert.equal(input.days, 30);
-    assert.equal(input.monthlyBudget, 300);
-    assert.equal(input.lifestyle, "activo");
+    assert.equal(input.monthlyBudget, 250);
+    assert.equal(input.lifestyle, "pasivo");
+    assert.deepEqual(input.customDailyTarget, { calories: 2160, protein: 104, carbs: 274, fat: 72 });
     assert.deepEqual(input.preferences, ["mediterranea", "rapido"]);
     assert.deepEqual(input.restrictions, { vegetarian: false, vegan: false, glutenFree: false, allergies: [] });
   });
 
-  it("recorta personas a 1..8 y presupuesto a un mínimo de 80 €", () => {
-    const input = buildOnboardingInput({ people: 99, lifestyle: "pasivo", monthlyBudget: 10 });
-    assert.equal(input.people, 8);
-    assert.equal(input.monthlyBudget, 80);
+  it("dieta vegana y alergias con comas van a las restricciones", () => {
+    const input = buildOnboardingInput({ ...validForm, diet: "vegana", allergies: "frutos_secos, soja" });
+    assert.equal(input.restrictions.vegan, true);
+    assert.deepEqual(input.restrictions.allergies, ["frutos_secos", "soja"]);
   });
 
-  it("con valores inválidos usa los valores por defecto", () => {
-    const input = buildOnboardingInput({ people: NaN, lifestyle: "otro" as never, monthlyBudget: NaN });
-    assert.equal(input.people, 1);
+  it("con el formulario inválido (sin datos personales) vuelve al plan por defecto", () => {
+    const input = buildOnboardingInput({ ...validForm, age: "", sex: "", weightKg: "", heightCm: "" });
+    assert.equal(input.customDailyTarget, undefined);
     assert.equal(input.lifestyle, "pasivo");
+    assert.equal(input.people, 1);
     assert.equal(input.monthlyBudget, 250);
+  });
+
+  it("recorta personas a 1..8 y presupuesto a un mínimo de 80 €", () => {
+    const input = buildOnboardingInput({ ...validForm, people: 99, monthlyBudget: 10 });
+    assert.equal(input.people, 8);
+    assert.equal(input.monthlyBudget, 80);
   });
 });
 

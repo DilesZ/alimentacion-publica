@@ -191,6 +191,20 @@ export interface GeneratorInput {
   restrictions: Restrictions;
   preferences: string[];
   lifestyle: LifestyleMode;
+  /**
+   * Objetivo diario personalizado [P2 onboarding público]: cuando está
+   * presente, generateMonthlyPlan lo usa en vez de
+   * lifestyleDailyTarget(lifestyle). El `lifestyle` se conserva y
+   * sigue mandando en el sesgo de recetas y en el filtro
+   * `recipe.lifestyles`. Sin este campo todo sigue exactamente igual
+   * (los 4 modos fijos, incluido Pasivo 2150).
+   */
+  customDailyTarget?: {
+    calories: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+  };
 }
 
 export interface MealPlanEntry {

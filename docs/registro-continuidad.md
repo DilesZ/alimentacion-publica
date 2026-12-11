@@ -138,6 +138,108 @@ La [0032] quedó en main (head `b49cde26`, UN solo envío grande por espejo) y e
 - Tipo de cambio: edicion
 - Detalle tecnico: entrada [0033] en los 5 docs con la causa raíz; la técnica anota la corrección en los párrafos A1 (anillo) y A8 (pastilla del hero); el manual aclara que el texto del anillo cabe con margen y que la pastilla separa la fecha de la etiqueta; el README actualiza la línea de validación a 235 tests.
 
+## [P2] 2026-12-11 - Onboarding público con BMR y aviso honesto fuera de rango (pendiente de aprobación de subida)
+
+### Contexto previo
+
+La app pública está en vivo desde el 2026-12-10 (base inicial `d1aef330`, espejo de Alimentación [0047]) y la P1 dejó los 5 defectos visuales arreglados en main (`1840586e`, 2026-12-11, 330 tests). El onboarding heredado de Alimentación preguntaba solo personas, modo de vida y presupuesto, y el objetivo diario solo podía ser uno de los 4 fijos (2150/2380/2690/3070 kcal). El diseño y la implementación del módulo de personalización ya estaban preparados en local (`~/workspace/alimentacion-publica/plan/onboarding-publico.md` y `~/workspace/alimentacion-publica/onboarding/`, 2026-12-10, base [0046] sin [0047]): fórmula Mifflin-St Jeor, gancho `customDailyTarget` y 17 tests en verde, con el hallazgo principal de que el generador solo sirve ~1900–3200 kcal en 30/30 días ±5 % y perder peso hoy no funciona. David aprobó implementarlo el 2026-12-11 a las 08:30 CET, con la dirección de v1: aviso honesto fuera de rango, sin recetas ligeras nuevas por ahora. Base: main HEAD `1840586e`. Trabajo en `~/workspace/alimentacion-publica-p2/work/`; nada subido hasta su aprobación.
+
+### Cambios realizados
+
+- Archivo: `src/lib/personalization.ts` (nuevo)
+- Lineas afectadas: `1-fin`
+- Tipo de cambio: alta
+- Detalle tecnico: módulo puro (sin UI, sin auth, sin localStorage): `bmrMifflinStJeor` (hombre +5, mujer −161, «otro» punto medio), `personalize()` (TMB × factor de actividad + ajuste de objetivo con tope de déficit del 25 % y suelos 1200/1500/1350 kcal; proteína por kg 1,6/1,2/1,4; grasa 30 %; hidratos el resto; fibra y micros heredados), `validateProfile()`, `nearestLifestyleMode()`, `dietToRestrictions()`, `toGeneratorInput()` (con gancho) y `toGeneratorInputLegacy()` (sin gancho), `GENERATOR_KCAL_RANGE = 1900–3200` (medido), `DAVID_REFERENCE_PROFILE` (supuesto de trabajo, no dato real: la edad/peso/altura reales de David no constan en ningún registro). Portado tal cual del diseño preparado; solo se añaden `GOAL_LABELS`, `DIET_LABELS` y `SEX_LABELS` para la UI.
+- Archivo: `src/types.ts`
+- Lineas afectadas: `187-208`
+- Tipo de cambio: edicion
+- Detalle tecnico: `GeneratorInput.customDailyTarget?` opcional {calories, protein, carbs, fat} con comentario [P2].
+- Archivo: `src/lib/generator.ts`
+- Lineas afectadas: `sameGeneratorInput` y `generateMonthlyPlan`
+- Tipo de cambio: edicion
+- Detalle tecnico: `sameGeneratorInput` compara los 4 campos del objetivo personalizado (dos objetivos distintos son planes distintos aunque el modo coincida); `generateMonthlyPlan` usa `customDailyTarget` como objetivo por persona cuando está presente (fibra/micros heredados), y si no, `lifestyleDailyTarget(mode)` como siempre.
+- Archivo: `src/lib/backup.ts`
+- Lineas afectadas: `sanitizeGeneratorInput`
+- Tipo de cambio: edicion
+- Detalle tecnico: conserva `customDailyTarget` si trae los 4 números válidos; si no, lo descarta (el plan vuelve al modo).
+- Archivo: `src/lib/onboarding.ts`
+- Lineas afectadas: `1-fin` (puerta intacta)
+- Tipo de cambio: edicion
+- Detalle tecnico: la puerta (`shouldShowOnboarding`, `markOnboardingSeen`, `hasMeaningfulPlanValue`, claves de existencia) no se toca. Lo nuevo: perfil persistente (`PROFILE_STORAGE_KEY = "alimentacion:profile-v1"`, `readProfile`/`writeProfile`/`sanitizeProfile`/`PROFILE_DEFAULTS` como reserva para datos corruptos, no datos del usuario), formulario de 3 pasos (`OnboardingFormState` con números sin rellenar como «», `ONBOARDING_FORM_DEFAULTS`, `sanitizeFormState`, `formToProfile`, `formErrors` por paso, `profileToForm`), `buildOnboardingInput(form)` (perfil → `toGeneratorInput`; formulario inválido → plan por defecto Pasivo 2150) y `outOfRangeAlternative(form)` (fuera de 1900–3200 → input del modo más cercano sin gancho; dentro → null). El progreso a mitad del flujo guarda ahora `{step, form}`; el progreso de la versión anterior (3 respuestas) se lee como paso guardado con el resto vacío.
+- Archivo: `src/components/Onboarding.tsx`
+- Lineas afectadas: `1-fin`
+- Tipo de cambio: edicion (reescritura)
+- Detalle tecnico: 3 pasos con los 6 grupos del diseño agrupados: 1) «Cuéntanos sobre ti» (edad, peso, altura, sexo con nota de «otro», actividad en 5 niveles con los 4 modos antiguos como atajos y «Deportista» para el factor 1,90); 2) «Tu objetivo y cómo comes» (perder −500 / mantener ±0 / ganar +300 con explicación, dieta en 4 opciones, tienda Mercadona/Consum con nota honesta «En la v1 los precios de la compra son de Mercadona», alergias con comas); 3) «Tu plan» (personas 1–8, presupuesto y resumen con TMB, GET, objetivo en kcal + macros P/C/G y modo de recetas, con los warnings de `personalize()`). Fuera de rango: botón principal «Usar el modo X (Y kcal)» (alternativa) + «Crear mi plan con ZZZZ kcal igualmente». Estado de carga («Generando tu plan de 30 días…», puede tardar hasta un minuto) antes de generar, con `setTimeout` de 60 ms para que pinte. Modo edición (`initialProfile`, `mode="edit"`): pre-rellenado, sin tocar puerta ni progreso, «Saltar» es «Cancelar». `OnboardingGate` sin cambios.
+- Archivo: `src/pages/HomePage.tsx`
+- Lineas afectadas: imports, estado `editingProfile`, resumen del perfil en «Configura tu plan», desplegable de modo de vida
+- Tipo de cambio: edicion
+- Detalle tecnico: «Configura tu plan» enseña el perfil guardado («Tu perfil: … → XXXX kcal/día») con botón «Cambiar mi perfil» (abre el onboarding en modo edición; al cerrar se relee el perfil). Cambiar el modo de vida en el formulario descarta `customDailyTarget` (si no, el desplegable no haría nada y mentiría); mientras el plan usa un objetivo personalizado, el formulario lo dice claro.
+- Archivo: `src/styles.css`
+- Lineas afectadas: final del archivo
+- Tipo de cambio: edicion
+- Detalle tecnico: solo dos reglas [P2]: `.onboarding__fields` (rejilla de los 3 números del paso 1) y `.onboarding__summary` (lista de definición del resumen, etiqueta a la izquierda y valor a la derecha). Los avisos reutilizan `.notice--warn` / `.notice--bad`.
+- Archivo: `test/personalization.test.ts`, `test/personalization-measure.test.ts` (nuevos, portados del diseño)
+- Lineas afectadas: `1-fin`
+- Tipo de cambio: alta
+- Detalle tecnico: 10 tests de fórmula/validación/traducción + 7 de cobertura medida de los 6 perfiles (bandas holgadas; el de ganar 3330 admite 20–30 días).
+- Archivo: `test/onboardingProfile.test.ts` (nuevo)
+- Lineas afectadas: `1-fin`
+- Tipo de cambio: alta
+- Detalle tecnico: 18 tests: formulario → perfil y errores por paso, alternativa fuera de rango (1370 → Pasivo 2150; 3330 → Muy activo 3070), persistencia del perfil (ida y vuelta, corrupto → null, saneado) y UI sin DOM (3 pasos, resumen, aviso, carga, «Tu perfil» en HomePage).
+- Archivo: `test/onboarding.test.ts`, `test/onboarding-reload.test.ts`
+- Lineas afectadas: `describe buildOnboardingInput`, `PROGRESS_STEP_2` y 2 tests de progreso
+- Tipo de cambio: edicion
+- Detalle tecnico: el builder se prueba con el formulario (perfil de referencia → customDailyTarget 2160/104/274/72; formulario inválido → plan por defecto); el progreso se prueba con la forma nueva `{step, form}` y con la compatibilidad hacia atrás (progreso viejo → paso guardado, resto vacío).
+- Archivo: `scripts/measure-personalization.ts`, `scripts/measure-boundary.ts` (nuevos, portados del diseño)
+- Lineas afectadas: `1-fin`
+- Tipo de cambio: alta
+- Detalle tecnico: scripts de medida (no tests) para reproducir la tabla de perfiles y las sondas de frontera; la de frontera se amplía en [P2] con 1800 y 3300 para acotar el rango por ambos lados.
+- Archivo: `README.md`, `CHANGELOG.md`, `docs/tecnica.md`
+- Lineas afectadas: varias
+- Tipo de cambio: edicion
+- Detalle tecnico: entrada [P2] con fórmula, rango medido y casos límite; README actualiza el párrafo del onboarding y el recuento de tests (367, con el apunte de [P1] que faltaba).
+
+### Razones del cambio
+
+- Una app pública de dieta personalizada no puede ofrecer solo 4 objetivos fijos: el usuario debe meter sus datos y recibir sus kcal. La fórmula Mifflin-St Jeor es la estándar de las calculadoras públicas y la que la Academy of Nutrition and Dietetics da como la más precisa en adultos sin obesidad extrema.
+- El aviso honesto fuera de rango es la dirección de v1 aprobada por David: prometer adelgazamiento con este catálogo mentiría (mujer 32/perder: 0/30 días; hombre 55/perder: 3/30). La alternativa del modo más cercano es explícita, no silenciosa.
+- El gancho mínimo evita reescribir el generador: sin `customDailyTarget` todo sigue byte a byte igual, y el plan por defecto de David (Pasivo 2150) no se mueve por ninguna de las dos vías.
+
+### Problemas resueltos
+
+- El plan por defecto no se mueve: hash SHA-256 idéntico a la base (`ddd37a3d…030c`).
+- La generación lenta en objetivos altos (30–70 s) no deja la app como colgada: hay estado de carga que pinta antes de generar.
+- El desplegable de modo de vida en «Configura tu plan» no miente con un objetivo personalizado: cambiarlo descarta el objetivo y el formulario avisa mientras el plan lo usa.
+- El perfil no se inventa: los campos empiezan vacíos, los datos corruptos guardados son null (no se enseña un perfil falso) y el perfil de referencia es un supuesto de trabajo, no un dato de David.
+
+### Decisiones tecnicas tomadas
+
+- 3 pasos (no 6): los 6 grupos del diseño se agrupan en 3 pantallas, como pedía el encargo; cada pantalla sigue siendo una sola pregunta por grupo visual.
+- v1 con aviso honesto, sin recetas ligeras: decisión de David (2026-12-11). Las recetas ligeras y el escalado de raciones quedan para otra pieza.
+- Generación en cliente (SPA) en v1: el coste de 30–70 s en objetivos altos se mitiga con el estado de carga; moverla al servidor es una decisión posterior.
+- Perfil en localStorage en v1: la base de datos llega con el login (otra pieza); el perfil es exactamente el cuerpo de la futura tabla `profiles` (menos `user_id`).
+- Tienda: se pregunta Mercadona/Consum y se guarda, pero en la v1 la compra siempre usa precios de Mercadona (el generador elige el producto de Mercadona cuando existe); se dice claro en la UI.
+
+### Dependencias anadidas o eliminadas
+
+- ninguna.
+
+### Configuraciones alteradas
+
+- ninguna.
+
+### Proximos pasos pendientes
+
+- Login + Neon (Better Auth con Google OAuth): la base de datos guardará el perfil (`profiles`) y el plan; localStorage quedará como caché.
+- Recetas ligeras o escalado de raciones para que perder peso funcione (el caso que hoy falla).
+- Sesgo/booster de proteína para objetivos >110 g (el perfil de perder de hombre 55 queda en 60,7 % de proteína; el de ganar, en 150,5 %).
+- Valorar mover la generación al servidor por el coste de 30–70 s en objetivos altos.
+- Nombre final de la app pública y precios v1 solo Mercadona (confirmar).
+
+### Estado del proyecto
+
+- Tests 367/367 en verde (330 de la base + 10 de personalización + 7 de medida de cobertura + 18 de perfil/UI + 1 por el builder actualizado + 1 por la nueva forma del progreso); build OK (bundle único `index-DJz3U4en.js`, 395,55 kB, gzip 106,77 kB; CSS `index-QfPxZcKN.css`). Plan por defecto byte a byte idéntico a la base. Verificación visual integrada en local: 81/81 en verde en escritorio 1920 y iPhone 13 390 (build de `work/` + `vite preview` puerto 4184, `verify-p2.cjs`, `capturas-p2/` + `informe-p2.json`). Nada subido a GitHub ni a Vercel hasta la aprobación de David.
+
 ## [P1] 2026-12-11 - Arregla los 5 defectos visuales y certifica escritorio (pendiente de aprobación de subida)
 
 ### Contexto previo

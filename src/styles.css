@@ -2482,3 +2482,36 @@ button.day-strip__day { font: inherit; cursor: pointer; }
    Aceites. No se toca nada: arreglarlo a ciegas sería cambiar el
    padding de todas las tarjetas. Si se quiere una lista más compacta
    en general, es una decisión de diseño aparte. */
+
+/* --- [P2] Onboarding público con BMR --------------------------------------
+   Tres campos numéricos del paso 1 en rejilla (edad, peso, altura) y
+   resumen del objetivo del paso 3 como lista de definición con
+   etiqueta a la izquierda y valor a la derecha. Los avisos usan
+   .notice--warn / .notice--bad, que ya existen. Sin tocar nada más. */
+.onboarding__fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+.onboarding__summary {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.onboarding__summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.onboarding__summary dt {
+  color: var(--color-muted);
+}
+.onboarding__summary dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}

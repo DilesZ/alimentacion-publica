@@ -21,7 +21,21 @@
 //   inyecta para poder probarlo sin navegador (ver
 //   test/onboarding.test.ts): la UI lo llama con window.localStorage.
 import { PLAN_INPUT_STORAGE_KEY, OVERRIDES_STORAGE_KEY, CART_STORAGE_KEY } from "./backup";
-import { EAT_OUT_STORAGE_KEY, type GeneratorInput, type LifestyleMode } from "../types";
+import { EAT_OUT_STORAGE_KEY, type GeneratorInput } from "../types";
+import {
+  ACTIVITY_FACTORS,
+  GENERATOR_KCAL_RANGE,
+  personalize,
+  toGeneratorInput,
+  toGeneratorInputLegacy,
+  validateProfile,
+  type ActivityLevel,
+  type DietChoice,
+  type Goal,
+  type PersonalProfile,
+  type Sex,
+  type StoreChain
+} from "./personalization";
 
 // Clave propia: «done» al terminar, «skipped» al saltar. Sin ella y sin
 // plan, la visita es nueva y toca preguntar.
@@ -119,9 +133,7 @@ export const ONBOARDING_PROGRESS_STORAGE_KEY = "alimentacion:onboarding-progress
 
 export interface OnboardingProgress {
   step: number;
-  people: number;
-  lifestyle: LifestyleMode;
-  monthlyBudget: number;
+  form: OnboardingFormState;
 }
 
 /** Lee el progreso guardado a mitad del flujo, saneado; null si no hay o no es válido. */
@@ -133,15 +145,12 @@ export function readOnboardingProgress(storage: StorageReader): OnboardingProgre
     if (parsed === null || typeof parsed !== "object") return null;
     const step = parsed.step;
     if (typeof step !== "number" || !Number.isInteger(step) || step < 0 || step > 2) return null;
-    // Las respuestas se sanean igual que al terminar (ver
-    // buildOnboardingInput): un valor inválido vuelve al valor por
-    // defecto en vez de romper la reanudación.
-    const answers = buildOnboardingInput({
-      people: parsed.people as number,
-      lifestyle: parsed.lifestyle as LifestyleMode,
-      monthlyBudget: parsed.monthlyBudget as number
-    });
-    return { step, people: answers.people, lifestyle: answers.lifestyle, monthlyBudget: answers.monthlyBudget };
+    // Las respuestas se sanean campo a campo (ver sanitizeFormState):
+    // un valor inválido vuelve a vacío o al valor por defecto en vez
+    // de romper la reanudación. El progreso de la versión anterior
+    // (3 respuestas: personas, modo, presupuesto) se lee como paso
+    // guardado con el resto de campos vacíos.
+    return { step, form: sanitizeFormState(parsed.form) };
   } catch {
     return null;
   }
@@ -169,45 +178,274 @@ export function clearOnboardingProgress(storage: Pick<Storage, "removeItem">): v
   }
 }
 
-// Valores del onboarding: los 3 pasos. Días siempre 30 (el formulario
-// de «Configura tu plan» permite 30 o 31 después), restricciones sin
-// marcar y preferencias por defecto (mediterránea/rápido, las mismas
-// que el plan por defecto de siempre).
-export interface OnboardingAnswers {
+// [P2] Perfil del onboarding público: los 3 pasos recogen el perfil
+// completo (datos personales, actividad, objetivo, dieta, tienda,
+// personas y presupuesto) y el objetivo diario se calcula con
+// Mifflin-St Jeor (ver src/lib/personalization.ts). El perfil se
+// guarda en localStorage (clave propia); la base de datos llega con
+// el login, otra pieza. Los 6 grupos del diseño
+// (plan/onboarding-publico.md §5) se agrupan en 3 pantallas: 1) sobre
+// ti (edad, sexo, peso, altura, actividad), 2) objetivo y cómo comes
+// (objetivo, dieta, tienda, alergias), 3) tu plan (personas,
+// presupuesto y resumen con el objetivo calculado).
+
+// Clave del perfil guardado [P2]: el perfil completo del usuario.
+// Se escribe al terminar el onboarding (o al editar el perfil desde
+// «Configura tu plan») y se lee para enseñar el resumen en
+// «Configura tu plan».
+export const PROFILE_STORAGE_KEY = "alimentacion:profile-v1";
+
+/** Valores de reserva para datos guardados corruptos (NO son datos
+ * del usuario: solo evitan romper la lectura si el perfil guardado
+ * es inválido; la UI empieza siempre con los campos vacíos). */
+export const PROFILE_DEFAULTS: PersonalProfile = {
+  age: 40,
+  sex: "mujer",
+  weightKg: 70,
+  heightCm: 170,
+  activity: "sedentario",
+  goal: "mantener",
+  people: 1,
+  monthlyBudgetEur: 250,
+  store: "mercadona",
+  diet: "omnivora",
+  allergies: []
+};
+
+/** Estado del formulario del onboarding (3 pasos). Los números sin
+ * rellenar son "" (cadena vacía): la UI no inventa datos del usuario. */
+export interface OnboardingFormState {
+  age: number | "";
+  sex: Sex | "";
+  weightKg: number | "";
+  heightCm: number | "";
+  activity: ActivityLevel;
+  goal: Goal;
+  diet: DietChoice;
+  store: StoreChain;
+  allergies: string; // texto libre, separado por comas
   people: number;
-  lifestyle: LifestyleMode;
   monthlyBudget: number;
 }
 
-export const ONBOARDING_DEFAULTS: OnboardingAnswers = {
+export const ONBOARDING_FORM_DEFAULTS: OnboardingFormState = {
+  age: "",
+  sex: "",
+  weightKg: "",
+  heightCm: "",
+  activity: "sedentario",
+  goal: "mantener",
+  diet: "omnivora",
+  store: "mercadona",
+  allergies: "",
   people: 1,
-  lifestyle: "pasivo",
   monthlyBudget: 250
 };
 
-/** Construye la configuración del generador a partir de las respuestas. */
-export function buildOnboardingInput(answers: OnboardingAnswers): GeneratorInput {
-  const people =
-    typeof answers.people === "number" && Number.isFinite(answers.people)
-      ? Math.min(8, Math.max(1, Math.floor(answers.people)))
-      : ONBOARDING_DEFAULTS.people;
-  const monthlyBudget =
-    typeof answers.monthlyBudget === "number" && Number.isFinite(answers.monthlyBudget)
-      ? Math.max(80, Math.round(answers.monthlyBudget))
-      : ONBOARDING_DEFAULTS.monthlyBudget;
-  const lifestyle: LifestyleMode =
-    answers.lifestyle === "pasivo" ||
-    answers.lifestyle === "poco_activo" ||
-    answers.lifestyle === "activo" ||
-    answers.lifestyle === "muy_activo"
-      ? answers.lifestyle
-      : ONBOARDING_DEFAULTS.lifestyle;
+/** Sanea un estado de formulario guardado (progreso a mitad del
+ * flujo): cada campo inválido vuelve a vacío o al valor por defecto. */
+export function sanitizeFormState(raw: unknown): OnboardingFormState {
+  const r = (raw !== null && typeof raw === "object" ? raw : {}) as Partial<OnboardingFormState>;
+  const numOrEmpty = (value: unknown): number | "" =>
+    typeof value === "number" && Number.isFinite(value) ? value : "";
+  const inList = (value: unknown, list: readonly string[]): boolean =>
+    typeof value === "string" && (list as readonly string[]).includes(value);
   return {
-    people,
-    days: 30,
-    monthlyBudget,
-    restrictions: { vegetarian: false, vegan: false, glutenFree: false, allergies: [] },
-    preferences: ["mediterranea", "rapido"],
-    lifestyle
+    age: numOrEmpty(r.age),
+    sex: r.sex === "mujer" || r.sex === "hombre" || r.sex === "otro" ? r.sex : "",
+    weightKg: numOrEmpty(r.weightKg),
+    heightCm: numOrEmpty(r.heightCm),
+    activity: inList(r.activity, Object.keys(ACTIVITY_FACTORS))
+      ? (r.activity as ActivityLevel)
+      : ONBOARDING_FORM_DEFAULTS.activity,
+    goal: r.goal === "perder" || r.goal === "mantener" || r.goal === "ganar" ? r.goal : ONBOARDING_FORM_DEFAULTS.goal,
+    diet: inList(r.diet, ["omnivora", "vegetariana", "vegana", "sin_gluten"])
+      ? (r.diet as DietChoice)
+      : ONBOARDING_FORM_DEFAULTS.diet,
+    store: r.store === "mercadona" || r.store === "consum" ? r.store : ONBOARDING_FORM_DEFAULTS.store,
+    allergies: typeof r.allergies === "string" ? r.allergies : "",
+    people:
+      typeof r.people === "number" && Number.isFinite(r.people)
+        ? Math.min(8, Math.max(1, Math.floor(r.people)))
+        : ONBOARDING_FORM_DEFAULTS.people,
+    monthlyBudget:
+      typeof r.monthlyBudget === "number" && Number.isFinite(r.monthlyBudget)
+        ? Math.max(80, Math.round(r.monthlyBudget))
+        : ONBOARDING_FORM_DEFAULTS.monthlyBudget
+  };
+}
+
+/** Construye el perfil a partir del formulario; null si los datos
+ * personales (paso 1) no están completos o no son válidos. */
+export function formToProfile(form: OnboardingFormState): PersonalProfile | null {
+  if (
+    typeof form.age !== "number" ||
+    form.sex === "" ||
+    typeof form.weightKg !== "number" ||
+    typeof form.heightCm !== "number"
+  ) {
+    return null;
+  }
+  const profile: PersonalProfile = {
+    age: form.age,
+    sex: form.sex,
+    weightKg: form.weightKg,
+    heightCm: form.heightCm,
+    activity: form.activity,
+    goal: form.goal,
+    people: form.people,
+    monthlyBudgetEur: form.monthlyBudget,
+    store: form.store,
+    diet: form.diet,
+    allergies: form.allergies
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean)
+  };
+  return validateProfile(profile).length === 0 ? profile : null;
+}
+
+/** Errores del paso indicado (lista vacía = el paso es válido). */
+export function formErrors(form: OnboardingFormState, step: 0 | 1 | 2): string[] {
+  if (step === 0) {
+    const errors: string[] = [];
+    if (form.age === "" || form.age < 14 || form.age > 90) {
+      errors.push("La edad debe estar entre 14 y 90 años.");
+    } else if (form.age < 18) {
+      errors.push("Menor de 18 años: el plan debe revisarlo un profesional de la salud.");
+    }
+    if (form.sex === "") errors.push("Elige una opción de sexo.");
+    if (form.weightKg === "" || form.weightKg < 35 || form.weightKg > 250) {
+      errors.push("El peso debe estar entre 35 y 250 kg.");
+    }
+    if (form.heightCm === "" || form.heightCm < 130 || form.heightCm > 220) {
+      errors.push("La altura debe estar entre 130 y 220 cm.");
+    }
+    return errors;
+  }
+  if (step === 2) {
+    const errors: string[] = [];
+    if (!Number.isInteger(form.people) || form.people < 1 || form.people > 8) {
+      errors.push("Las personas deben estar entre 1 y 8.");
+    }
+    if (typeof form.monthlyBudget !== "number" || form.monthlyBudget < 80 || form.monthlyBudget > 1000) {
+      errors.push("El presupuesto debe estar entre 80 y 1000 € por persona y mes.");
+    }
+    return errors;
+  }
+  return [];
+}
+
+/** Construye la configuración del generador a partir del formulario
+ * (perfil personalizado con el gancho customDailyTarget). Si el
+ * formulario no es válido, devuelve el plan por defecto (Pasivo 2150,
+ * sin objetivo personalizado): la UI no llama con un formulario
+ * inválido (los pasos 1 y 3 validan antes de avanzar), esto es solo
+ * una red de seguridad. */
+export function buildOnboardingInput(form: OnboardingFormState): GeneratorInput {
+  const profile = formToProfile(form);
+  if (profile === null) {
+    return {
+      people: Math.min(8, Math.max(1, Math.floor(form.people) || 1)),
+      days: 30,
+      monthlyBudget: Math.max(80, Math.round(form.monthlyBudget) || 250),
+      restrictions: { vegetarian: false, vegan: false, glutenFree: false, allergies: [] },
+      preferences: ["mediterranea", "rapido"],
+      lifestyle: "pasivo"
+    };
+  }
+  return toGeneratorInput(profile);
+}
+
+/** Alternativa honesta fuera de rango [P2]: si el objetivo calculado
+ * queda fuera del rango que el generador puede servir (~1900–3200
+ * kcal en 30/30 días ±5 %), devuelve la configuración del modo
+ * heredado más cercano (kcal fija, sin objetivo personalizado); si
+ * está dentro, null (no hace falta alternativa). */
+export function outOfRangeAlternative(form: OnboardingFormState): GeneratorInput | null {
+  const profile = formToProfile(form);
+  if (profile === null) return null;
+  const { target } = personalize(profile);
+  if (target.calories < GENERATOR_KCAL_RANGE.min || target.calories > GENERATOR_KCAL_RANGE.max) {
+    return toGeneratorInputLegacy(profile);
+  }
+  return null;
+}
+
+/** Lee el perfil guardado, saneado; null si no hay o no es válido. */
+export function readProfile(storage: StorageReader): PersonalProfile | null {
+  try {
+    const raw = storage.getItem(PROFILE_STORAGE_KEY);
+    if (raw === null) return null;
+    return sanitizeProfile(JSON.parse(raw) as unknown);
+  } catch {
+    return null;
+  }
+}
+
+/** Guarda el perfil (al terminar el onboarding o al editarlo). */
+export function writeProfile(storage: Pick<Storage, "setItem">, profile: PersonalProfile): void {
+  try {
+    storage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+  } catch {
+    // Sin almacenamiento el plan ya se generó en memoria.
+  }
+}
+
+/** Sanea un perfil guardado: los datos personales deben ser válidos
+ * (si no, null: no se inventa un perfil); el resto de campos vuelve
+ * al valor de reserva si es inválido. */
+export function sanitizeProfile(raw: unknown): PersonalProfile | null {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const r = raw as Partial<PersonalProfile>;
+  if (typeof r.age !== "number" || !Number.isFinite(r.age) || r.age < 14 || r.age > 90) return null;
+  if (r.sex !== "mujer" && r.sex !== "hombre" && r.sex !== "otro") return null;
+  if (typeof r.weightKg !== "number" || !Number.isFinite(r.weightKg) || r.weightKg < 35 || r.weightKg > 250) return null;
+  if (typeof r.heightCm !== "number" || !Number.isFinite(r.heightCm) || r.heightCm < 130 || r.heightCm > 220) return null;
+  const profile: PersonalProfile = {
+    age: Math.floor(r.age),
+    sex: r.sex,
+    weightKg: r.weightKg,
+    heightCm: r.heightCm,
+    activity:
+      typeof r.activity === "string" && r.activity in ACTIVITY_FACTORS
+        ? (r.activity as ActivityLevel)
+        : PROFILE_DEFAULTS.activity,
+    goal: r.goal === "perder" || r.goal === "mantener" || r.goal === "ganar" ? r.goal : PROFILE_DEFAULTS.goal,
+    people:
+      typeof r.people === "number" && Number.isFinite(r.people)
+        ? Math.min(8, Math.max(1, Math.floor(r.people)))
+        : PROFILE_DEFAULTS.people,
+    monthlyBudgetEur:
+      typeof r.monthlyBudgetEur === "number" && Number.isFinite(r.monthlyBudgetEur)
+        ? Math.max(80, Math.round(r.monthlyBudgetEur))
+        : PROFILE_DEFAULTS.monthlyBudgetEur,
+    store: r.store === "mercadona" || r.store === "consum" ? r.store : PROFILE_DEFAULTS.store,
+    diet:
+      r.diet === "omnivora" || r.diet === "vegetariana" || r.diet === "vegana" || r.diet === "sin_gluten"
+        ? r.diet
+        : PROFILE_DEFAULTS.diet,
+    allergies: Array.isArray(r.allergies)
+      ? r.allergies.filter((a): a is string => typeof a === "string").map((a) => a.trim()).filter(Boolean)
+      : []
+  };
+  return validateProfile(profile).length === 0 ? profile : null;
+}
+
+/** Convierte un perfil guardado en estado de formulario (para editar
+ * el perfil desde «Configura tu plan», pre-rellenado). */
+export function profileToForm(profile: PersonalProfile): OnboardingFormState {
+  return {
+    age: profile.age,
+    sex: profile.sex,
+    weightKg: profile.weightKg,
+    heightCm: profile.heightCm,
+    activity: profile.activity,
+    goal: profile.goal,
+    diet: profile.diet,
+    store: profile.store,
+    allergies: profile.allergies.join(", "),
+    people: profile.people,
+    monthlyBudget: profile.monthlyBudgetEur
   };
 }

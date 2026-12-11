@@ -51,9 +51,19 @@ const FIRST_MOUNT_DEFAULTS: Record<string, string> = {
 
 const PROGRESS_STEP_2: OnboardingProgress = {
   step: 1,
-  people: 3,
-  lifestyle: "activo",
-  monthlyBudget: 300
+  form: {
+    age: 40,
+    sex: "hombre",
+    weightKg: 87,
+    heightCm: 180,
+    activity: "moderado",
+    goal: "mantener",
+    diet: "omnivora",
+    store: "mercadona",
+    allergies: "",
+    people: 3,
+    monthlyBudget: 300
+  }
 };
 
 describe("recarga a mitad del onboarding", () => {
@@ -133,30 +143,69 @@ describe("recarga a mitad del onboarding", () => {
       const storage = fakeStorage({
         [ONBOARDING_PROGRESS_STORAGE_KEY]: JSON.stringify({
           step,
-          people: 2,
-          lifestyle: "activo",
-          monthlyBudget: 300
+          form: PROGRESS_STEP_2.form
         })
       });
       assert.equal(readOnboardingProgress(storage), null, `paso ${step} debería ignorarse`);
     }
   });
 
-  it("el progreso con respuestas inválidas se sanea a los valores por defecto sin perder el paso", () => {
+  it("el progreso con respuestas inválidas se sanea sin perder el paso", () => {
+    // [P2] El saneado preserva lo que el usuario escribió cuando es
+    // un número (edad 5, altura 300) para que la validación del paso 1
+    // lo explique; lo que no es del tipo esperado vuelve a vacío o al
+    // valor por defecto (sexo, peso, actividad, objetivo, dieta,
+    // tienda, alergias). Personas y presupuesto se recortan como antes.
     const storage = fakeStorage({
       [ONBOARDING_PROGRESS_STORAGE_KEY]: JSON.stringify({
         step: 2,
-        people: 99,
-        lifestyle: "otro",
-        monthlyBudget: 10
+        form: {
+          age: 5,
+          sex: "x",
+          weightKg: "mucho",
+          heightCm: 300,
+          activity: "otro",
+          goal: "bajar",
+          diet: "cruda",
+          store: "lidl",
+          allergies: 42,
+          people: 99,
+          monthlyBudget: 10
+        }
       })
     });
     assert.deepEqual(readOnboardingProgress(storage), {
       step: 2,
-      people: 8,
-      lifestyle: "pasivo",
-      monthlyBudget: 80
+      form: {
+        age: 5,
+        sex: "",
+        weightKg: "",
+        heightCm: 300,
+        activity: "sedentario",
+        goal: "mantener",
+        diet: "omnivora",
+        store: "mercadona",
+        allergies: "",
+        people: 8,
+        monthlyBudget: 80
+      }
     });
+  });
+
+  it("el progreso de la versión anterior (3 respuestas) se lee como paso guardado con el resto vacío", () => {
+    const storage = fakeStorage({
+      [ONBOARDING_PROGRESS_STORAGE_KEY]: JSON.stringify({
+        step: 1,
+        people: 3,
+        lifestyle: "activo",
+        monthlyBudget: 300
+      })
+    });
+    const progress = readOnboardingProgress(storage);
+    assert.equal(progress?.step, 1);
+    assert.equal(progress?.form.age, "");
+    assert.equal(progress?.form.people, 1);
+    assert.equal(progress?.form.monthlyBudget, 250);
   });
 });
 

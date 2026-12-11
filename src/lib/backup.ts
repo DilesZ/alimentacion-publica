@@ -140,7 +140,20 @@ export function sanitizeGeneratorInput(raw: unknown, fallback: GeneratorInput = 
   // valor se acerca al más cercano, y si no es un número, al de reserva.
   const daysRaw = typeof raw.days === "number" && Number.isFinite(raw.days) ? Math.floor(raw.days) : NaN;
   const days: 30 | 31 = Number.isNaN(daysRaw) ? fallback.days : daysRaw >= 31 ? 31 : 30;
-  return {
+  // [P2] Objetivo personalizado: se conserva si trae los 4 números
+  // válidos; si no, se descarta (el plan vuelve al modo).
+  const customRaw = isRecord(raw.customDailyTarget) ? raw.customDailyTarget : null;
+  const num = (value: unknown): number | null =>
+    typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.round(value) : null;
+  const customCalories = customRaw ? num(customRaw.calories) : null;
+  const customProtein = customRaw ? num(customRaw.protein) : null;
+  const customCarbs = customRaw ? num(customRaw.carbs) : null;
+  const customFat = customRaw ? num(customRaw.fat) : null;
+  const customDailyTarget =
+    customCalories !== null && customProtein !== null && customCarbs !== null && customFat !== null
+      ? { calories: customCalories, protein: customProtein, carbs: customCarbs, fat: customFat }
+      : undefined;
+  const base: GeneratorInput = {
     people: intInRange(raw.people, 1, 12, fallback.people),
     days,
     monthlyBudget,
@@ -153,6 +166,7 @@ export function sanitizeGeneratorInput(raw: unknown, fallback: GeneratorInput = 
     preferences: preferences.length > 0 ? preferences : [...fallback.preferences],
     lifestyle
   };
+  return customDailyTarget ? { ...base, customDailyTarget } : base;
 }
 
 const OVERRIDE_KEY_RE = /^(\d+):(desayuno|media_manana|comida|merienda|cena)$/;

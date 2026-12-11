@@ -349,7 +349,13 @@ export const sameGeneratorInput = (a: GeneratorInput, b: GeneratorInput): boolea
   a.restrictions.vegetarian === b.restrictions.vegetarian &&
   a.restrictions.vegan === b.restrictions.vegan &&
   a.restrictions.glutenFree === b.restrictions.glutenFree &&
-  a.restrictions.allergies.join(",") === b.restrictions.allergies.join(",");
+  a.restrictions.allergies.join(",") === b.restrictions.allergies.join(",") &&
+  // [P2] Dos objetivos personalizados distintos son planes distintos
+  // aunque el modo (sesgo) coincida.
+  a.customDailyTarget?.calories === b.customDailyTarget?.calories &&
+  a.customDailyTarget?.protein === b.customDailyTarget?.protein &&
+  a.customDailyTarget?.carbs === b.customDailyTarget?.carbs &&
+  a.customDailyTarget?.fat === b.customDailyTarget?.fat;
 
 // Etiqueta visible de un día libre ("Burger King", "Chino", ...; el
 // personalizado no tiene nombre de sitio).
@@ -1214,10 +1220,19 @@ export const generateMonthlyPlan = (input: GeneratorInput, eatOuts: EatOutDay[] 
     }
   }
 
-  // [0020] El objetivo diario depende del modo de vida; el `?? "pasivo"`
-  // es compatibilidad para inputs antiguos sin el campo (p. ej. objetos
-  // construidos antes de [0020]): generan el plan por defecto (2150 kcal).
-  const perPersonTarget = lifestyleDailyTarget(input.lifestyle ?? "pasivo");
+  // [P2] Objetivo personalizado: si el input trae customDailyTarget
+  // se usa tal cual (energía + macros); la fibra y los micros se
+  // heredan de defaultDailyTarget(), igual que hace
+  // lifestyleDailyTarget() con los 4 modos. Sin él, el modo manda.
+  // [0020] El objetivo diario depende del modo de vida; el
+  // `?? "pasivo"` es compatibilidad para inputs antiguos sin el campo
+  // (p. ej. objetos construidos antes de [0020]): generan el plan por
+  // defecto (2150 kcal).
+  const custom = input.customDailyTarget;
+  const perPersonTarget =
+    custom && custom.calories > 0
+      ? { ...defaultDailyTarget(), calories: custom.calories, protein: custom.protein, carbs: custom.carbs, fat: custom.fat }
+      : lifestyleDailyTarget(input.lifestyle ?? "pasivo");
   const dailyTarget = multiplyNutrients(perPersonTarget, input.people);
   const monthlyTarget = multiplyNutrients(dailyTarget, input.days);
   const cleanEatOuts = sanitizeEatOuts(eatOuts, input.days);

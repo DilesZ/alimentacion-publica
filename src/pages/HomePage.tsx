@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { budgetStatusLabel, preferenceLabels, preferenceOptions, usePlanner } from "../app/PlannerProvider";
 import { usePageMeta } from "../app/usePageMeta";
+import { Onboarding } from "../components/Onboarding";
 import { SwapPreviewPanel } from "../components/SwapPreview";
 import { mealLabels } from "../data/catalog";
 import { applyOverridesToDays, getAllowedRecipesByMeal } from "../lib/generator";
@@ -27,6 +28,13 @@ import {
   percentage,
   round
 } from "../lib/nutrition";
+import { readProfile } from "../lib/onboarding";
+import {
+  ACTIVITY_LABELS,
+  GOAL_LABELS,
+  personalize,
+  SEX_LABELS
+} from "../lib/personalization";
 import { LIFESTYLE_MODES, type LifestyleMode, type MealType, type Recipe } from "../types";
 
 // Mismo escalado que el generador y que CalendarPage (src/pages/CalendarPage.tsx):
@@ -109,6 +117,18 @@ export default function HomePage() {
   const [swapMessage, setSwapMessage] = useState("");
   // Resultado de «Empezar un plan nuevo hoy» (ver handleReanchor).
   const [reanchorNotice, setReanchorNotice] = useState("");
+  // [P2] Editar el perfil desde «Configura tu plan»: enseña el
+  // onboarding pre-rellenado con el perfil guardado, en modo edición.
+  const [editingProfile, setEditingProfile] = useState(false);
+  // Perfil guardado [P2]: se relee al abrir/cerrar la edición, para
+  // que el resumen enseñe el perfil nuevo tras guardarlo.
+  const savedProfile = useMemo(() => {
+    try {
+      return readProfile(window.localStorage);
+    } catch {
+      return null;
+    }
+  }, [editingProfile]);
 
   usePageMeta({
     title: "Inicio | Planificador Nutricional Saludable",
@@ -282,6 +302,13 @@ export default function HomePage() {
         </section>
       </div>
     );
+  }
+
+  // [P2] Editar el perfil: el onboarding pre-rellenado sustituye la
+  // página mientras dura la edición; al terminar o cancelar se vuelve
+  // a Inicio con el plan (nuevo o intacto).
+  if (editingProfile && savedProfile) {
+    return <Onboarding initialProfile={savedProfile} mode="edit" onDone={() => setEditingProfile(false)} />;
   }
 
   // [0026-C-d] Las comidas del día se leen a través de dayRows
@@ -972,6 +999,23 @@ export default function HomePage() {
         </button>
         {formOpen ? (
           <div id="config-form" className="form-grid">
+            {/* [P2] Tu perfil: resumen del perfil guardado en el
+                onboarding y botón para editarlo (abre el onboarding
+                pre-rellenado). Sin perfil guardado no se enseña nada. */}
+            {savedProfile ? (
+              <div className="form-group">
+                <p>
+                  <strong>Tu perfil:</strong> {SEX_LABELS[savedProfile.sex]}, {savedProfile.age} años,{" "}
+                  {savedProfile.weightKg} kg, {savedProfile.heightCm} cm, {ACTIVITY_LABELS[savedProfile.activity]},{" "}
+                  {GOAL_LABELS[savedProfile.goal]} → {personalize(savedProfile).target.calories} kcal/día
+                </p>
+                <p>
+                  <button className="btn btn--ghost" type="button" onClick={() => setEditingProfile(true)}>
+                    Cambiar mi perfil
+                  </button>
+                </p>
+              </div>
+            ) : null}
             <div className="form-group">
               <label htmlFor="form-people">Personas</label>
               <input
@@ -1026,7 +1070,15 @@ export default function HomePage() {
                 id="form-lifestyle"
                 value={formState.lifestyle}
                 onChange={(event) =>
-                  setFormState((current) => ({ ...current, lifestyle: event.target.value as LifestyleMode }))
+                  setFormState((current) => ({
+                    ...current,
+                    // [P2] Cambiar el modo de vida descarta el objetivo
+                    // personalizado: el modo vuelve a mandar en la kcal.
+                    // Sin esto, el desplegable no haría nada (el
+                    // customDailyTarget ganaría siempre) y mentiría.
+                    customDailyTarget: undefined,
+                    lifestyle: event.target.value as LifestyleMode
+                  }))
                 }
               >
                 {(Object.keys(LIFESTYLE_MODES) as LifestyleMode[]).map((mode) => (
@@ -1035,6 +1087,15 @@ export default function HomePage() {
                   </option>
                 ))}
               </select>
+              {/* [P2] Si el plan usa un objetivo personalizado, se dice
+                  claro: el desplegable de arriba es el sesgo de
+                  recetas, no el objetivo. */}
+              {plan.input.customDailyTarget ? (
+                <p className="helper-text">
+                  Tu plan usa un objetivo personalizado de {plan.input.customDailyTarget.calories} kcal/día (tu
+                  perfil). Si cambias el modo de vida, el plan vuelve al objetivo del modo.
+                </p>
+              ) : null}
             </div>
 
             <div className="form-group">
