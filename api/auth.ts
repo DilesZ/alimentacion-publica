@@ -1,9 +1,11 @@
-// [P3] Handler de Better Auth.
+// [P3/P4] Handler de Better Auth.
 //
 // Vercel enruta /api/auth/* hacia esta función con una rewrite que pasa
 // el resto de la ruta en __auth_path (ver vercel.json). Aquí se
 // reconstruye la URL original para que Better Auth vea exactamente
-// /api/auth/callback/google, /api/auth/get-session, etc.
+// /api/auth/sign-in/email, /api/auth/sign-up/email,
+// /api/auth/get-session, etc. [P4] Login con email y contraseña,
+// sin Google.
 
 import { getAuth } from "./_lib/auth.js";
 import { errorResponse } from "./_lib/http.js";

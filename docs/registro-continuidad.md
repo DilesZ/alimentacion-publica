@@ -138,6 +138,62 @@ La [0032] quedó en main (head `b49cde26`, UN solo envío grande por espejo) y e
 - Tipo de cambio: edicion
 - Detalle tecnico: entrada [0033] en los 5 docs con la causa raíz; la técnica anota la corrección en los párrafos A1 (anillo) y A8 (pastilla del hero); el manual aclara que el texto del anillo cabe con margen y que la pastilla separa la fecha de la etiqueta; el README actualiza la línea de validación a 235 tests.
 
+## [P4] 2026-12-11 - Login sencillo con email y contraseña, sin Google (pendiente de aprobación de subida)
+
+#### Contexto previo
+
+Base main HEAD `06b3108e` (tras la P3.1). La P3 dejó Better Auth con «Continuar con Google» como único método visible y email+contraseña tras `AUTH_EMAIL_PASSWORD_ENABLED` sin UI. La base Neon gratuita ya está creada y conectada en Vercel (Frankfurt, tres entornos), con `DATABASE_URL`, `BETTER_AUTH_URL` y `BETTER_AUTH_SECRET` puestas y la bandera a `false`; `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` no existen. El 2026-12-11 a las 11:28 CET David sustituyó su decisión de las 09:21 («solo Google en la v1»): quiere login sencillo con email y contraseña, sin Google y sin registrar la app en su cuenta de Google. Trabajo en `~/workspace/alimentacion-publica-p4/work/`; nada subido a GitHub ni a Vercel.
+
+#### Cambios realizados
+
+- Archivos: `src/components/AccountPanel.tsx`, `src/lib/authClient.ts`, `src/styles.css`
+- Tipo de cambio: edicion
+- Detalle tecnico: el panel «Tu cuenta» pasa a un formulario sencillo con pestañas «Iniciar sesión» / «Crear cuenta», email y contraseña con `autocomplete` (`email`, `current-password`/`new-password`), botón principal y aviso discreto de que de momento no hay recuperación de contraseña por correo (llegará con nombre y dominio definitivos). Desaparecen el botón «Continuar con Google», su marca SVG y `signInWithGoogle`. El cliente gana `signInWithEmail`/`signUpWithEmail` con mapeo de errores: acceso genérico («Email o contraseña incorrectos.», sin revelar si el email existe), email duplicado (422) y contraseña corta con mensajes claros, y 503 con el aviso honesto en página. El nombre visible se deriva de la parte local del email para no pedir más campos. Al entrar/registrarse se recarga y la migración idempotente/hidratación, el empuje por hash, cerrar sesión y borrar cuenta quedan como estaban.
+- Archivos: `api/_lib/env.ts`, `api/_lib/auth.ts`, `api/_lib/email.ts`, `api/auth.ts`
+- Tipo de cambio: edicion
+- Detalle tecnico: `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` dejan de ser obligatorias en `readServerEnv` (pasan a `string | null` y salen de la lista de faltantes); el proveedor Google solo se incluye en Better Auth si existen las dos. Email+contraseña queda como método de la v1 tras la bandera (se activará con `AUTH_EMAIL_PASSWORD_ENABLED=true` en Vercel al subir), con `requireEmailVerification: false`, sin envíos de verificación al registrarse/entrar y sin `sendResetPassword`: ningún flujo depende de enviar correo y el `EmailSender` sigue fallando cerrado como punto de inyección futuro. Contraseña mínima 8 (antes 10), máxima 128, `autoSignIn` al registrarse. `createAuth` acepta una base inyectada solo para tests (adaptador en memoria); en producción sigue siendo el Pool de Neon. El esquema no cambia.
+- Archivos: `test/cloudAuth.test.ts`, `test/apiExports.test.ts`
+- Tipo de cambio: edicion
+- Detalle tecnico: entorno sin variables de Google válido y 503 sin `GOOGLE_*` en faltantes; opciones de Better Auth (email activo, sin Google, sin verificación ni recuperación; Google solo con sus dos variables); handler real con adaptador en memoria: registro con sesión, email duplicado 422, contraseña incorrecta y email desconocido con el mismo error genérico 401, contraseña corta rechazada; UI con formulario y sin botón de Google. La exportación real `sign-in/email` sustituye a `callback/google` en los tests de 503.
+- Archivos: `.env.example`, `db/README.md`, `README.md`, `CHANGELOG.md`, `docs/registro-continuidad.md`, `docs/tecnica.md`
+- Tipo de cambio: edicion
+- Detalle tecnico: entrada P4 con el cambio de decisión y la limitación honesta de recuperación; variables exactas actualizadas (bandera a `true`, Google opcional, Neon ya creada).
+
+#### Razones del cambio
+
+- David quiere login, pero sencillo y sin tocar su cuenta de Google: registrar la app para OAuth exigía un proyecto en su Google Cloud (con el límite de proyectos de su cuenta de por medio). Email y contraseña no necesita ningún registro externo ni proveedor de correo para funcionar en la v1.
+- Sin proveedor de correo ni dominio definitivo, la verificación y la recuperación por correo no pueden ofrecerse de verdad; se desactivan y se avisan con honestidad en vez de fingirlas.
+
+#### Problemas resueltos
+
+- El servidor respondía 503 por faltar variables de Google aunque el login ya no las necesita: ahora solo faltan de verdad `DATABASE_URL`, `BETTER_AUTH_SECRET` y `BETTER_AUTH_URL`.
+- La UI solo ofrecía Google: ahora ofrece registro y acceso con email y contraseña, con errores que no filtran si un email está registrado al entrar.
+
+#### Decisiones tecnicas tomadas
+
+- Formulario mínimo (email + contraseña, nombre derivado del email) y pestañas entrar/crear en el mismo panel; sin campo de nombre ni confirmación de contraseña, por sencillez.
+- Contraseña mínima 8 caracteres; error de acceso genérico; duplicado con mensaje que sugiere iniciar sesión sin confirmar de forma tajante que la cuenta existe.
+- Google queda como proveedor opcional tras variables, no se borra el código: reactivarlo sería poner las dos variables, sin tocar la pieza.
+- Tests de registro/acceso contra el handler real con el adaptador en memoria de Better Auth (import directo de `@better-auth/memory-adapter`, porque el re-export no sobrevive al bundle de esbuild de los tests).
+
+#### Dependencias anadidas o eliminadas
+
+- Ninguna. El adaptador en memoria ya venía como dependencia transitiva de `better-auth` y solo se usa en tests.
+
+#### Configuraciones alteradas
+
+- `.env.example` (bandera a `true`, Google opcional). En Vercel no se toca nada en esta pieza: `AUTH_EMAIL_PASSWORD_ENABLED=true` se pondrá al subir, con la aprobación de David.
+
+#### Proximos pasos pendientes
+
+- Aprobación de subida de la P4 en un solo envío agrupado.
+- Al subir: activar `AUTH_EMAIL_PASSWORD_ENABLED=true` en Vercel, redesplegar, crear las tablas (CLI de Better Auth + `db/migrations/001_app_tables.sql` contra Neon) y verificar registro, acceso, migración y sincronización reales.
+- Recuperación de contraseña por correo cuando haya nombre y dominio definitivos.
+
+#### Estado del proyecto
+
+- Pieza preparada en local sobre `06b3108e`: tests 389/389, build OK con typecheck de API (bundle 408,38 kB, gzip 110,37 kB; chunk auth 31,79 kB; CSS 35,48 kB) y visual local 54/54 en escritorio 1920 y móvil 390. Login real pendiente de subida, bandera, tablas y verificación contra Neon.
+
 ## [P3.1] 2026-12-11 - Corrección de la firma de las funciones API (pendiente de aprobación de subida)
 
 #### Contexto previo

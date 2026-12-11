@@ -1,4 +1,4 @@
-// Tests P3.1: forma exportada de las funciones API de Vercel.
+// Tests P3.1/P4: forma exportada de las funciones API de Vercel.
 //
 // La P3 exportaba `export default async function handler(request)`.
 // Vercel interpreta un default export función como handler Node
@@ -7,6 +7,8 @@
 // Estos tests importan los entrypoints reales y los invocan como hace
 // Vercel (`default.fetch(request)`), sin variables de servidor: cada
 // ruta debe responder 503 al instante a través de la exportación real.
+// [P4] El 503 ya no puede deberse a variables de Google: no existen
+// ni son obligatorias para el login con email y contraseña.
 import assert from "node:assert/strict";
 import test, { after, before } from "node:test";
 
@@ -23,10 +25,9 @@ const SERVER_ENV_KEYS = [
 const savedEnv = new Map<string, string | undefined>();
 
 before(() => {
-  // Sin configuración del servidor: es el estado actual en producción
-  // (todavía no existen Neon ni el cliente OAuth) y el que debe dar
-  // 503, no colgar la petición. Se limpia antes de importar los
-  // entrypoints para que ningún módulo cachee un runtime con variables.
+  // Sin configuración del servidor: debe dar 503, no colgar la
+  // petición. Se limpia antes de importar los entrypoints para que
+  // ningún módulo cachee un runtime con variables.
   for (const key of SERVER_ENV_KEYS) {
     savedEnv.set(key, process.env[key]);
     delete process.env[key];
@@ -81,6 +82,12 @@ async function assertAuthNotConfigured(response: Response): Promise<void> {
       (name) => typeof name === "string" && name.startsWith("BETTER_AUTH_SECRET")
     )
   );
+  // [P4] Las variables de Google ya no son obligatorias.
+  assert.ok(
+    !body.missing.some(
+      (name) => typeof name === "string" && name.startsWith("GOOGLE_")
+    )
+  );
 }
 
 test("exportación real /api/auth/get-session: 503 sin variables", async () => {
@@ -92,11 +99,15 @@ test("exportación real /api/auth/get-session: 503 sin variables", async () => {
   await assertAuthNotConfigured(response);
 });
 
-test("exportación real /api/auth/callback/google: 503 sin variables", async () => {
+test("exportación real /api/auth/sign-in/email: 503 sin variables", async () => {
   const entrypoint = (await import("../api/auth")) as VercelFetchEntrypoint;
   const response = await invokeExportedFetch(
     entrypoint,
-    new Request("https://example.com/api/auth?__auth_path=callback/google")
+    new Request("https://example.com/api/auth?__auth_path=sign-in/email", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "persona@example.com", password: "contrasena-segura" })
+    })
   );
   await assertAuthNotConfigured(response);
 });

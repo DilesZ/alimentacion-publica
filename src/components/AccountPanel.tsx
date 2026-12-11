@@ -1,10 +1,12 @@
-// [P3] Cuenta y sincronización.
+// [P3/P4] Cuenta y sincronización.
 //
-// v1: solo «Continuar con Google» (decisión de David, 2026-12-11).
-// Sin sesión la app funciona igual que antes, en modo local. Con
-// sesión, el primer contacto migra el estado local a la cuenta y los
-// cambios se empujan a la nube; localStorage queda como caché y se
-// limpia al cerrar sesión.
+// [P4] Login sencillo con email y contraseña, sin Google (decisión
+// de David, 2026-12-11, 11:28 CET). Sin verificación de email ni
+// recuperación de contraseña por correo en la v1; se avisa con una
+// línea discreta en el propio panel. Sin sesión la app funciona
+// igual que antes, en modo local. Con sesión, el primer contacto
+// migra el estado local a la cuenta y los cambios se empujan a la
+// nube; localStorage queda como caché y se limpia al cerrar sesión.
 
 import { useEffect, useRef, useState } from "react";
 import { usePlanner } from "../app/PlannerProvider";
@@ -16,15 +18,6 @@ import {
   pushCloudState,
   type CloudSyncStatus
 } from "../lib/cloudSync";
-
-const GoogleMark = () => (
-  <svg className="account-panel__google-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.3-2.1 3.7-5.1 3.7-8.8z" />
-    <path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5L1.3 17.2C3.3 21.2 7.3 24 12 24z" />
-    <path fill="#FBBC05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4L1.3 6.8C.5 8.4 0 10.1 0 12s.5 3.6 1.3 5.2l3.9-2.8z" />
-    <path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.8 1.3 6.8l3.9 2.8c.9-2.8 3.6-4.9 6.8-4.9z" />
-  </svg>
-);
 
 interface SessionUser {
   id: string;
@@ -61,6 +54,10 @@ export function AccountPanel() {
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
   const migratedUserRef = useRef<string | null>(null);
   const sourceRef = useRef({ plan, startDate, eatOuts, overrides });
   sourceRef.current = { plan, startDate, eatOuts, overrides };
@@ -98,27 +95,44 @@ export function AccountPanel() {
     };
   }, [user]);
 
-  const handleSignIn = async () => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !password) {
+      setFormError("Escribe tu email y tu contraseña.");
+      return;
+    }
     setBusy(true);
+    setFormError(null);
     setMessage(null);
     try {
-      // Comprobación previa: si el servidor aún no tiene Neon/OAuth,
-      // responde 503 y lo decimos en la propia página en vez de mandar
-      // al usuario a una respuesta JSON.
+      // Comprobación previa: si el servidor aún no tiene el login
+      // configurado, responde 503 y lo decimos en la propia página.
       const probe = await fetch("/api/auth/get-session", { credentials: "same-origin" });
       if (probe.status === 503) {
         setStatus("no-configurado");
-        setMessage(
+        setFormError(
           "El inicio de sesión todavía no está configurado en el servidor. " +
             "Puedes seguir usando la app sin cuenta: tu plan se guarda en este navegador."
         );
         return;
       }
-      const { signInWithGoogle } = await import("../lib/authClient");
-      await signInWithGoogle(window.location.pathname);
+      const { signInWithEmail, signUpWithEmail } = await import("../lib/authClient");
+      const result =
+        mode === "sign-up"
+          ? await signUpWithEmail(cleanEmail, password)
+          : await signInWithEmail(cleanEmail, password);
+      if (!result.ok) {
+        if (result.notConfigured) setStatus("no-configurado");
+        setFormError(result.message);
+        return;
+      }
+      // Recarga para que el efecto de sesión migre el plan local a la
+      // cuenta (o hidrate desde la nube si otro dispositivo ya migró).
+      window.location.reload();
     } catch {
       setStatus("error");
-      setMessage("No se pudo iniciar el acceso con Google. Inténtalo de nuevo.");
+      setFormError("No se pudo completar el acceso. Inténtalo de nuevo.");
     } finally {
       setBusy(false);
     }
@@ -208,25 +222,89 @@ export function AccountPanel() {
       ) : (
         <>
           <p className="account-panel__text">
-            Sin cuenta, tu plan vive solo en este navegador. Si entras con Google, tu plan se
-            guarda en tu cuenta y lo tendrás en cualquier dispositivo. Entrar es opcional.
+            Sin cuenta, tu plan vive solo en este navegador. Si creas una cuenta con tu email y
+            una contraseña, tu plan se guarda en tu cuenta y lo tendrás en cualquier
+            dispositivo. Entrar es opcional.
           </p>
-          {message ? (
-            <p className="account-panel__status" role="status">
-              {message}
-            </p>
-          ) : null}
-          <div className="account-panel__actions">
+          <div className="account-panel__tabs" role="group" aria-label="Acceso a tu cuenta">
             <button
               type="button"
-              className="btn account-panel__google"
-              onClick={handleSignIn}
+              className={mode === "sign-in" ? "account-panel__tab is-active" : "account-panel__tab"}
+              aria-pressed={mode === "sign-in"}
+              onClick={() => {
+                setMode("sign-in");
+                setFormError(null);
+              }}
               disabled={busy}
             >
-              <GoogleMark />
-              Continuar con Google
+              Iniciar sesión
+            </button>
+            <button
+              type="button"
+              className={mode === "sign-up" ? "account-panel__tab is-active" : "account-panel__tab"}
+              aria-pressed={mode === "sign-up"}
+              onClick={() => {
+                setMode("sign-up");
+                setFormError(null);
+              }}
+              disabled={busy}
+            >
+              Crear cuenta
             </button>
           </div>
+          <form className="account-panel__form" onSubmit={handleSubmit} noValidate={false}>
+            <div className="field">
+              <label htmlFor="account-email">Email</label>
+              <input
+                id="account-email"
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                disabled={busy}
+                placeholder="tu@email.com"
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="account-password">Contraseña</label>
+              <input
+                id="account-password"
+                type="password"
+                autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
+                required
+                minLength={mode === "sign-up" ? 8 : undefined}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                disabled={busy}
+                placeholder={mode === "sign-up" ? "Mínimo 8 caracteres" : "Tu contraseña"}
+              />
+            </div>
+            {formError ? (
+              <p className="account-panel__error" role="alert">
+                {formError}
+              </p>
+            ) : null}
+            {message ? (
+              <p className="account-panel__status" role="status">
+                {message}
+              </p>
+            ) : null}
+            <div className="account-panel__actions">
+              <button type="submit" className="btn btn--primary" disabled={busy}>
+                {busy
+                  ? "Un momento…"
+                  : mode === "sign-up"
+                    ? "Crear cuenta"
+                    : "Iniciar sesión"}
+              </button>
+            </div>
+          </form>
+          <p className="account-panel__fineprint">
+            De momento no hay recuperación de contraseña por correo, así que guárdala bien;
+            llegará cuando la app tenga nombre y dominio definitivos.
+          </p>
           <p className="account-panel__fineprint">
             Solo se guarda tu perfil y tu plan. Puedes cerrar sesión o borrar tu cuenta y todos
             tus datos cuando quieras.

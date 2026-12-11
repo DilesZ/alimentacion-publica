@@ -1,31 +1,27 @@
-# Base de datos (P3)
+# Base de datos (P3/P4)
 
-Estado: **código listo, base todavía no creada**. La base Neon y el
-cliente OAuth de Google son pasos manuales de David (panel de Vercel y
-Google Cloud Console). Hasta que existan, la app funciona sin sesión
-como antes y las rutas `/api/auth/*` y de datos responden `503`.
+Estado: **base Neon creada y conectada** (2026-12-11, plan Free,
+Frankfurt, en los tres entornos de Vercel). [P4] El login de la v1 es
+sencillo con email y contraseña, **sin Google** (decisión de David,
+2026-12-11, 11:28 CET): no hay cliente OAuth ni variables de Google,
+y no hacen falta. Sin verificación de email ni recuperación de
+contraseña por correo hasta que haya nombre y dominio definitivos.
+Falta crear las tablas y activar la bandera en Vercel al subir la P4.
 
 ## Variables de entorno exactas
 
-En Vercel (Production y Preview):
+En Vercel (Production, Preview y Development):
 
 | Variable | Origen |
 |---|---|
-| `DATABASE_URL` | La inyecta Neon (conexión pooled). |
-| `DATABASE_URL_UNPOOLED` | La inyecta Neon (conexión directa, para migraciones). |
-| `BETTER_AUTH_SECRET` | Secreto aleatorio de 32+ caracteres, generado por David y pegado solo en Vercel. Nunca en el repo ni en el chat. |
-| `BETTER_AUTH_URL` | Origen de producción, p. ej. `https://alimentacion-publica.vercel.app`. |
-| `GOOGLE_CLIENT_ID` | Cliente OAuth de Google Cloud Console. |
-| `GOOGLE_CLIENT_SECRET` | Secreto del cliente OAuth, solo en Vercel. Nunca en el repo ni en el chat. |
-| `AUTH_EMAIL_PASSWORD_ENABLED` | Opcional. `false` en la v1 (solo Google). No activar hasta elegir proveedor de email y dominio. |
+| `DATABASE_URL` | La inyecta Neon (conexión pooled). Ya existe. |
+| `DATABASE_URL_UNPOOLED` | La inyecta Neon (conexión directa, para migraciones). Ya existe. |
+| `BETTER_AUTH_SECRET` | Secreto aleatorio de 32+ caracteres, solo en Vercel. Nunca en el repo ni en el chat. Ya existe. |
+| `BETTER_AUTH_URL` | Origen de producción: `https://alimentacion-publica.vercel.app`. Ya existe. |
+| `AUTH_EMAIL_PASSWORD_ENABLED` | `true` para activar el registro y acceso con email y contraseña (método de la v1). |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Opcionales, no usadas en la v1. El proveedor Google solo se activa si existen las dos; sin ellas el login funciona igual. |
 
-En Google Cloud Console, el URI de redirección autorizado debe ser:
-
-```text
-https://alimentacion-publica.vercel.app/api/auth/callback/google
-```
-
-## Crear las tablas (cuando exista Neon)
+## Crear las tablas
 
 1. Tablas de Better Auth (`user`, `session`, `account`, `verification`),
    con las variables cargadas en el entorno local o desde un entorno
@@ -45,16 +41,20 @@ https://alimentacion-publica.vercel.app/api/auth/callback/google
 
 La migración propia es idempotente. Todas las tablas cuelgan de
 `"user"` con `ON DELETE CASCADE`, así que `DELETE /api/me` borra la
-cuenta y todos sus datos (RGPD).
+cuenta y todos sus datos (RGPD). El esquema no cambia en la P4:
+email+contraseña usa las mismas tablas de Better Auth (`account`
+guarda el hash de la contraseña).
 
-## Qué queda sin verificar hasta que exista la base
+## Qué queda sin verificar hasta crear las tablas
 
-- Login real con Google (callback, cookies de sesión).
+- Registro y acceso reales contra Neon (cookies de sesión).
 - Migración real desde localStorage y sincronización entre dispositivos.
 - Que la CLI de Better Auth genera las tablas contra Neon sin ajustes.
-- El SQL propio contra una base real (está revisado y es idempotente,
+- El SQL propio contra la base real (está revisado y es idempotente,
   pero no ejecutado).
 
-Lo verificado en local: tests unitarios de rutas con sesión y
+Lo verificado en local: handler real de Better Auth con adaptador en
+memoria (registro, sesión, email duplicado, contraseña incorrecta
+con error genérico, contraseña corta), rutas de datos con sesión y
 repositorio falsos (401 sin sesión, migración idempotente, perfil,
 plan, borrado), validación de entrada, build y la app sin sesión.

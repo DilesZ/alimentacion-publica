@@ -14,6 +14,29 @@ Historial secuencial del proyecto para reanudar el trabajo sin depender del cont
 
 Cada entrada se numera de forma secuencial, incluye timestamp, contexto previo, cambios realizados, razon tecnica, impacto y estado resultante. Cuando el detalle completo es demasiado extenso, este archivo resume y delega el desglose exhaustivo a `docs/registro-continuidad.md`.
 
+## [P4] 2026-12-11 - Login sencillo con email y contraseña, sin Google (pendiente de aprobación de subida)
+
+### Contexto previo
+
+La P3/P3.1 dejaron en main (`06b3108e`) el login con Better Auth y el panel «Tu cuenta» mostrando solo «Continuar con Google», con email+contraseña cableado tras bandera y sin UI. La base Neon gratuita ya está creada y conectada en Vercel, con `DATABASE_URL`, `BETTER_AUTH_URL` y `BETTER_AUTH_SECRET` puestas; `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` no existen. El 2026-12-11 a las 11:28 CET David sustituyó su decisión anterior («solo Google en la v1»): quiere login, pero sencillo, con **email y contraseña y sin Google** (sin registrar la app en su cuenta de Google). Trabajo en local sobre `06b3108e`; nada subido a GitHub ni a Vercel.
+
+### Cambios
+
+- **Cliente** (`src/components/AccountPanel.tsx`, `src/lib/authClient.ts`, `src/styles.css`): el panel «Tu cuenta» muestra un formulario sencillo con pestañas «Iniciar sesión» / «Crear cuenta», campos de email y contraseña (con `autocomplete` correcto) y botón principal; el botón «Continuar con Google» y su marca desaparecen. Aviso honesto y discreto en el propio panel: de momento no hay recuperación de contraseña por correo, llegará con nombre y dominio definitivos. El error de acceso es genérico («Email o contraseña incorrectos.», sin revelar si el email existe); el email duplicado al registrarse y la contraseña corta tienen mensajes claros; si el servidor responde 503, el aviso honesto se enseña en la propia página. Al entrar o registrarse se recarga para que la migración idempotente desde localStorage (o la hidratación desde la nube) siga su curso; cerrar sesión y borrar cuenta conservan su comportamiento y la limpieza de caché local.
+- **Servidor** (`api/_lib/env.ts`, `api/_lib/auth.ts`, `api/_lib/email.ts`, `api/auth.ts`): email+contraseña es el método de la v1, activado con `AUTH_EMAIL_PASSWORD_ENABLED=true` (se cambiará en Vercel al subir). Las variables de Google dejan de ser obligatorias: el proveedor Google solo se activa si existen `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`, y sin ellas las rutas de auth funcionan igual (nada de 503 por Google). Sin verificación de email obligatoria (`requireEmailVerification: false`, sin envíos al registrarse ni al entrar) y sin recuperación por correo (sin `sendResetPassword`): ningún flujo depende de enviar correo y el `EmailSender` sigue fallando cerrado como punto de inyección futuro. Contraseña mínima 8 caracteres, máxima 128, registro con sesión inmediata. El esquema de base de datos no cambia: email+contraseña usa las mismas tablas de Better Auth.
+- **Configuración y docs**: `.env.example` y `db/README.md` actualizados (bandera a `true`, Google opcional, Neon ya creada); entradas P4 en README, CHANGELOG, `docs/registro-continuidad.md` y `docs/tecnica.md` con el cambio de decisión y la limitación honesta de recuperación.
+
+### Medido
+
+- Tests 389/389 en verde (384 de la base + 5 netos: Google solo con sus dos variables, registro con sesión, email duplicado 422, contraseña incorrecta y email desconocido con el mismo error genérico 401, contraseña corta rechazada; entorno sin Google, opciones sin verificación/recuperación, UI con formulario y sin botón de Google, y 503 sin `GOOGLE_*` en faltantes, reescritos). El handler real de Better Auth se prueba con su adaptador en memoria, sin base real.
+- Build OK con typecheck de API (`tsc -b && tsc -p tsconfig.api.json && vite build`): bundle principal `index-1Z6w41Qh.js` 408,38 kB (gzip 110,37 kB), chunk de auth bajo demanda 31,79 kB (gzip 11,53 kB), CSS 35,48 kB (gzip 6,67 kB).
+- Verificación visual local (build + `vite preview`, escritorio 1920 y móvil 390, capturas en `capturas-p4/` del directorio de trabajo): 54/54 en verde — onboarding en instalación limpia, Inicio sin sesión con anillo 2129/2150 y 198 €, panel «Tu cuenta» con formulario y sin botón de Google, aviso discreto sin recuperación, error genérico al entrar, duplicado al crear cuenta, aviso honesto ante 503, buscador con conteos exactos (118, sopa 2, fruta 7, vegana 52, pescado 0), sin desbordamiento horizontal en las 4 rutas.
+- Sin sesión, todo como antes: el plan por defecto sigue en exactamente 2150 kcal (anillo 2129/2150 el día 1, 198 €) y la app sigue en modo local.
+
+### Pendiente tras la aprobación de subida
+
+Subir en un solo envío agrupado, poner `AUTH_EMAIL_PASSWORD_ENABLED=true` en Vercel, redesplegar, crear las tablas (CLI de Better Auth + SQL propio contra Neon) y verificar registro, acceso, migración y sincronización reales. La recuperación de contraseña por correo queda para cuando haya nombre y dominio definitivos.
+
 ## [P3.1] 2026-12-11 - Corrección de la firma de las funciones API (pendiente de aprobación de subida)
 
 ### Contexto previo

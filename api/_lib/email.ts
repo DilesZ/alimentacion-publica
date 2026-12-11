@@ -1,10 +1,12 @@
-// [P3] Envío de email desacoplado.
+// [P3/P4] Envío de email desacoplado.
 //
-// La v1 sale solo con Google OAuth (decisión de David, 2026-12-11).
-// Email+contraseña queda detrás de AUTH_EMAIL_PASSWORD_ENABLED=false y
-// sin UI. Cuando haya nombre/dominio definitivos se implementará un
-// EmailSender real (Resend, Gmail SMTP u otro) y se inyectará aquí sin
-// tocar Better Auth ni las rutas.
+// [P4] La v1 sale con login sencillo de email y contraseña, sin
+// Google (decisión de David, 2026-12-11, 11:28 CET) y sin proveedor
+// de correo: no hay verificación de email obligatoria ni recuperación
+// de contraseña por correo hasta que haya nombre y dominio
+// definitivos. Ningún flujo de la v1 depende de enviar correo; esta
+// interfaz queda como punto de inyección para el proveedor futuro
+// (Resend, Gmail SMTP u otro) sin tocar Better Auth ni las rutas.
 
 export interface AuthEmailMessage {
   to: string;
@@ -22,7 +24,7 @@ export class EmailProviderNotConfiguredError extends Error {
   constructor() {
     super(
       "El proveedor de email todavía no está configurado. " +
-        "Email+contraseña está desactivado en la v1; usa Continuar con Google."
+        "De momento no hay recuperación de contraseña por correo."
     );
     this.name = "EmailProviderNotConfiguredError";
   }

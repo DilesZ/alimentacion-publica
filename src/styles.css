@@ -2517,7 +2517,7 @@ button.day-strip__day { font: inherit; cursor: pointer; }
 }
 
 /* ==========================================================================
-   [P3] Cuenta y sincronización (login con Google, opcional)
+   [P3/P4] Cuenta y sincronización (login sencillo email+contraseña)
    ========================================================================== */
 
 .top-nav__account {
@@ -2542,18 +2542,44 @@ button.day-strip__day { font: inherit; cursor: pointer; }
   gap: 10px;
 }
 .account-panel__confirm { color: var(--color-bad); font-weight: 600; }
-.account-panel__google {
+.account-panel__tabs {
   display: inline-flex;
-  align-items: center;
-  gap: 10px;
+  justify-self: start;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
   background: var(--color-surface);
-  border-color: var(--color-border-strong);
-  color: var(--color-ink);
+  max-width: 100%;
 }
-.account-panel__google:hover { border-color: var(--color-accent); color: var(--color-ink); }
-.account-panel__google-mark { width: 18px; height: 18px; flex: none; }
+.account-panel__tab {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 16px;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.account-panel__tab:hover { color: var(--color-accent-deep); }
+.account-panel__tab.is-active {
+  background: var(--color-accent);
+  color: #fff;
+}
+.account-panel__tab:disabled { cursor: default; opacity: 0.65; }
+.account-panel__form {
+  display: grid;
+  gap: 12px;
+  max-width: 420px;
+}
+.account-panel__error { margin: 0; color: var(--color-bad); font-weight: 600; }
 
 @media (max-width: 640px) {
   .account-panel__actions .btn { flex: 1 1 auto; justify-content: center; }
+  .account-panel__tabs { display: flex; width: 100%; justify-self: stretch; }
+  .account-panel__tab { flex: 1 1 0; padding: 8px 10px; }
+  .account-panel__form { max-width: none; }
   .top-nav__account { padding: 6px 10px; font-size: 0.9rem; }
 }

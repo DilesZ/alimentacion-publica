@@ -1,10 +1,17 @@
-// Tests P3: login Better Auth + Neon sin base real.
-// Se prueban rutas con sesión/repositorio falsos, validación, bandera
-// de email+contraseña desactivada, caché local y que el plan por
-// defecto sigue en 2150 kcal. El login real espera a Neon/OAuth.
+// Tests P3/P4: login Better Auth + Neon sin base real.
+// [P4] Login sencillo con email y contraseña, sin Google: se prueba
+// el handler real de Better Auth con su adaptador en memoria
+// (registro, acceso, duplicado, contraseña incorrecta genérica) y
+// que sin variables de Google todo funciona igual. También rutas con
+// sesión/repositorio falsos, validación, caché local y plan por
+// defecto en 2150 kcal. El login real espera a tablas en Neon.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+// Import directo del paquete: el re-export de
+// "better-auth/adapters/memory" no sobrevive al bundle de esbuild de
+// los tests (memoryAdapter llega undefined).
+import { memoryAdapter } from "@better-auth/memory-adapter";
 import { createAuth } from "../api/_lib/auth";
 import { unconfiguredEmailSender } from "../api/_lib/email";
 import { MissingServerConfigError, readServerEnv } from "../api/_lib/env";
@@ -228,51 +235,193 @@ test("validación: fechas y perfiles inválidos se rechazan", () => {
   assert.throws(() => validateCloudState(hugeCart), ValidationError);
 });
 
-test("entorno: faltan variables -> error claro; email+contraseña apagado por defecto", () => {
+test("entorno: sin variables de Google no falta nada; la bandera manda", () => {
   assert.throws(
     () => readServerEnv({}),
     (error: unknown) =>
       error instanceof MissingServerConfigError &&
       error.missing.some((name) => name.startsWith("DATABASE_URL")) &&
-      error.missing.some((name) => name.startsWith("BETTER_AUTH_SECRET"))
+      error.missing.some((name) => name.startsWith("BETTER_AUTH_SECRET")) &&
+      !error.missing.some((name) => name.startsWith("GOOGLE_"))
   );
 
+  // [P4] Estado de producción: Neon + secreto + URL + bandera, y
+  // ninguna variable de Google. Debe leerse sin error.
   const env = readServerEnv({
     DATABASE_URL: "postgres://example",
     BETTER_AUTH_SECRET: "x".repeat(32),
     BETTER_AUTH_URL: "https://example.com/",
-    GOOGLE_CLIENT_ID: "client-id",
-    GOOGLE_CLIENT_SECRET: "client-secret"
+    AUTH_EMAIL_PASSWORD_ENABLED: "true"
   });
-  assert.equal(env.emailPasswordEnabled, false);
+  assert.equal(env.emailPasswordEnabled, true);
+  assert.equal(env.googleClientId, null);
+  assert.equal(env.googleClientSecret, null);
   assert.equal(env.betterAuthUrl, "https://example.com");
+
+  const sinBandera = readServerEnv({
+    DATABASE_URL: "postgres://example",
+    BETTER_AUTH_SECRET: "x".repeat(32),
+    BETTER_AUTH_URL: "https://example.com"
+  });
+  assert.equal(sinBandera.emailPasswordEnabled, false);
 });
 
-test("Better Auth: Google activo y email+contraseña desactivado en v1", async () => {
+const emailEnv = () =>
+  readServerEnv({
+    DATABASE_URL: "postgres://example.invalid/db",
+    BETTER_AUTH_SECRET: "x".repeat(32),
+    BETTER_AUTH_URL: "https://example.com",
+    AUTH_EMAIL_PASSWORD_ENABLED: "true"
+  });
+
+test("Better Auth P4: email+contraseña activo, sin Google y sin correo", async () => {
+  const { auth, pool } = createAuth(emailEnv(), unconfiguredEmailSender);
+  try {
+    const options = (auth as unknown as { options: Record<string, any> }).options;
+    assert.equal(options.basePath, "/api/auth");
+    assert.equal(options.socialProviders, undefined);
+    assert.equal(options.emailAndPassword.enabled, true);
+    assert.equal(options.emailAndPassword.requireEmailVerification, false);
+    assert.equal(options.emailAndPassword.minPasswordLength, 8);
+    assert.equal(options.emailAndPassword.sendResetPassword, undefined);
+    assert.equal(options.emailVerification.sendOnSignUp, false);
+    assert.equal(options.emailVerification.sendOnSignIn, false);
+    // El sender sigue fallando cerrado: nunca finge enviar correo.
+    await assert.rejects(
+      () =>
+        unconfiguredEmailSender.send({
+          to: "persona@example.com",
+          subject: "x",
+          text: "x",
+          url: "https://example.com",
+          kind: "password-reset"
+        }),
+      /proveedor de email todavía no está configurado/
+    );
+  } finally {
+    await pool?.end();
+  }
+});
+
+test("Better Auth: Google solo se activa si existen sus dos variables", async () => {
   const env = readServerEnv({
     DATABASE_URL: "postgres://example.invalid/db",
     BETTER_AUTH_SECRET: "x".repeat(32),
     BETTER_AUTH_URL: "https://example.com",
+    AUTH_EMAIL_PASSWORD_ENABLED: "true",
     GOOGLE_CLIENT_ID: "client-id",
     GOOGLE_CLIENT_SECRET: "client-secret"
   });
   const { auth, pool } = createAuth(env, unconfiguredEmailSender);
   try {
     const options = (auth as unknown as { options: Record<string, any> }).options;
-    assert.equal(options.basePath, "/api/auth");
     assert.equal(options.socialProviders.google.clientId, "client-id");
-    assert.equal(options.emailAndPassword.enabled, false);
-    await assert.rejects(
-      () =>
-        options.emailVerification.sendVerificationEmail({
-          user: { email: "persona@example.com" },
-          url: "https://example.com/verify"
-        }),
-      /proveedor de email todavía no está configurado/
-    );
+    assert.equal(options.emailAndPassword.enabled, true);
   } finally {
-    await pool.end();
+    await pool?.end();
   }
+});
+
+// Handler real de Better Auth con adaptador en memoria: registro y
+// acceso de verdad, sin base ni variables de Google.
+function memoryAuth() {
+  const db = { user: [], session: [], account: [], verification: [] };
+  const { auth } = createAuth(
+    emailEnv(),
+    unconfiguredEmailSender,
+    memoryAdapter(db) as never
+  );
+  let ip = 0;
+  const call = (path: string, body?: unknown, cookie?: string) =>
+    auth.handler(
+      new Request(`https://example.com/api/auth${path}`, {
+        method: body === undefined ? "GET" : "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "https://example.com",
+          // IP distinta por llamada: el rate limit de acceso no debe
+          // interferir entre casos del test.
+          "x-forwarded-for": `203.0.113.${++ip}`,
+          ...(cookie ? { cookie } : {})
+        },
+        body: body === undefined ? undefined : JSON.stringify(body)
+      })
+    );
+  return { call, db };
+}
+
+test("registro con email y contraseña: crea la cuenta y deja sesión", async () => {
+  const { call } = memoryAuth();
+  const signUp = await call("/sign-up/email", {
+    email: "persona@example.com",
+    password: "contrasena-segura",
+    name: "persona"
+  });
+  assert.equal(signUp.status, 200);
+  const cookie = signUp.headers.get("set-cookie");
+  assert.ok(cookie, "el registro debe dejar cookie de sesión (autoSignIn)");
+
+  const session = await call("/get-session", undefined, cookie!.split(";")[0]);
+  assert.equal(session.status, 200);
+  const body = await session.json();
+  assert.equal(body.user.email, "persona@example.com");
+});
+
+test("email duplicado: el segundo registro se rechaza", async () => {
+  const { call } = memoryAuth();
+  const first = await call("/sign-up/email", {
+    email: "persona@example.com",
+    password: "contrasena-segura",
+    name: "persona"
+  });
+  assert.equal(first.status, 200);
+  const second = await call("/sign-up/email", {
+    email: "persona@example.com",
+    password: "otra-contrasena",
+    name: "persona"
+  });
+  assert.equal(second.status, 422);
+  const secondBody = await second.json();
+  assert.equal(secondBody.code, "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL");
+});
+
+test("contraseña incorrecta y email desconocido: mismo error genérico", async () => {
+  const { call } = memoryAuth();
+  await call("/sign-up/email", {
+    email: "persona@example.com",
+    password: "contrasena-segura",
+    name: "persona"
+  });
+  const wrongPassword = await call("/sign-in/email", {
+    email: "persona@example.com",
+    password: "no-es-esta"
+  });
+  const unknownEmail = await call("/sign-in/email", {
+    email: "nadie@example.com",
+    password: "no-es-esta"
+  });
+  assert.equal(wrongPassword.status, 401);
+  assert.equal(unknownEmail.status, 401);
+  const wrongBody = await wrongPassword.json();
+  const unknownBody = await unknownEmail.json();
+  assert.equal(wrongBody.code, unknownBody.code);
+  assert.equal(wrongBody.message, unknownBody.message);
+
+  const ok = await call("/sign-in/email", {
+    email: "persona@example.com",
+    password: "contrasena-segura"
+  });
+  assert.equal(ok.status, 200);
+});
+
+test("contraseña demasiado corta: se rechaza al registrarse", async () => {
+  const { call } = memoryAuth();
+  const response = await call("/sign-up/email", {
+    email: "persona@example.com",
+    password: "corta",
+    name: "persona"
+  });
+  assert.ok(response.status >= 400, `contraseña corta debe fallar, fue ${response.status}`);
 });
 
 test("caché local: escribir estado nube y limpiar solo claves del usuario", () => {
@@ -298,10 +447,21 @@ test("plan por defecto sin personalizar: exactamente 2150 kcal", () => {
   assert.equal(plan.days.length, 30);
 });
 
-test("UI v1: solo Google, sin formulario de email+contraseña", () => {
+test("UI P4: formulario de email y contraseña, sin botón de Google", () => {
   const panel = readFileSync("src/components/AccountPanel.tsx", "utf8");
-  assert.match(panel, /Continuar con Google/);
-  assert.doesNotMatch(panel, /type="password"|type="email"|Iniciar sesión con email/);
+  assert.match(panel, /type="email"/);
+  assert.match(panel, /type="password"/);
+  assert.match(panel, /Iniciar sesión/);
+  assert.match(panel, /Crear cuenta/);
+  assert.match(panel, /no hay recuperación de contraseña por correo/);
+  assert.doesNotMatch(panel, /Continuar con Google|GoogleMark/);
+
+  const client = readFileSync("src/lib/authClient.ts", "utf8");
+  assert.match(client, /signIn\.email/);
+  assert.match(client, /signUp\.email/);
+  assert.doesNotMatch(client, /signIn\.social|provider: "google"/);
+  // Error de acceso genérico: no revela si el email existe.
+  assert.match(client, /Email o contraseña incorrectos/);
 });
 
 test("SQL propio y rewrites de API están versionados", () => {

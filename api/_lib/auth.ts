@@ -1,9 +1,15 @@
-// [P3] Better Auth autoalojado en Vercel Functions (Node) contra Neon.
+// [P3/P4] Better Auth autoalojado en Vercel Functions (Node) contra Neon.
 //
-// v1: solo Google OAuth visible. Email+contraseña está cableado tras
-// AUTH_EMAIL_PASSWORD_ENABLED (false por defecto) y con el envío de
-// email desacoplado en ./email.ts; no se expone en la UI hasta elegir
-// proveedor y dominio definitivos.
+// [P4] v1: login sencillo con email y contraseña, sin Google
+// (decisión de David, 2026-12-11, 11:28 CET, que sustituye a la de
+// solo Google). El proveedor Google solo se activa si existen
+// GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET; en producción no existen.
+// Sin verificación de email obligatoria y sin recuperación de
+// contraseña por correo en la v1: ningún flujo depende de enviar
+// correo (el EmailSender de ./email.ts sigue fallando cerrado y
+// queda como punto de inyección para cuando haya nombre y dominio
+// definitivos). Email+contraseña se activa con
+// AUTH_EMAIL_PASSWORD_ENABLED=true en Vercel.
 //
 // CLI de tablas (cuando existan Neon y las variables):
 //   npx auth@latest migrate --config ./api/_lib/auth.ts --yes
@@ -11,63 +17,61 @@
 // instancia perezosa de abajo. En runtime se usa getAuth() para que
 // importar este módulo sin variables no rompa la app sin sesión.
 
-import { betterAuth } from "better-auth";
+import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { Pool } from "pg";
 import { getEmailSender, type EmailSender } from "./email.js";
 import { hasServerConfig, readServerEnv, type ServerEnv } from "./env.js";
 
-
-export function createAuth(env: ServerEnv, emailSender: EmailSender = getEmailSender()) {
-  const pool = new Pool({
-    connectionString: env.databaseUrl,
-    // Neon pooled + pool pequeño: no agotar conexiones en serverless.
-    max: 5
-  });
+export function createAuth(
+  env: ServerEnv,
+  // Reservado para el proveedor de correo futuro (verificación y
+  // recuperación); en la v1 ningún flujo envía correo.
+  _emailSender: EmailSender = getEmailSender(),
+  // Solo para tests: permite inyectar el adaptador en memoria de
+  // Better Auth y probar registro/login sin una base real. En
+  // producción siempre es el Pool de Neon de abajo.
+  databaseOverride?: BetterAuthOptions["database"]
+) {
+  const pool = databaseOverride
+    ? null
+    : new Pool({
+        connectionString: env.databaseUrl,
+        // Neon pooled + pool pequeño: no agotar conexiones en serverless.
+        max: 5
+      });
 
   const auth = betterAuth({
     appName: "Planificador Saludable",
     baseURL: env.betterAuthUrl,
     basePath: "/api/auth",
     secret: env.betterAuthSecret,
-    database: pool,
+    database: databaseOverride ?? pool!,
     trustedOrigins: [env.betterAuthUrl],
-    socialProviders: {
-      google: {
-        clientId: env.googleClientId,
-        clientSecret: env.googleClientSecret
-      }
-    },
+    // [P4] Google solo si están sus dos variables; sin ellas no hay
+    // proveedor social y el login va solo con email y contraseña.
+    ...(env.googleClientId && env.googleClientSecret
+      ? {
+          socialProviders: {
+            google: {
+              clientId: env.googleClientId,
+              clientSecret: env.googleClientSecret
+            }
+          }
+        }
+      : {}),
     emailAndPassword: {
       enabled: env.emailPasswordEnabled,
-      requireEmailVerification: true,
-      minPasswordLength: 10,
+      // [P4] Sin correo en la v1: nada de verificación obligatoria y
+      // sin sendResetPassword, así la recuperación por correo no se
+      // ofrece (la UI lo avisa con una línea discreta).
+      requireEmailVerification: false,
+      minPasswordLength: 8,
       maxPasswordLength: 128,
-      autoSignIn: true,
-      revokeSessionsOnPasswordReset: true,
-      sendResetPassword: async ({ user, url }) => {
-        await emailSender.send({
-          to: user.email,
-          subject: "Restablece tu contraseña",
-          text: `Abre este enlace para restablecer tu contraseña: ${url}`,
-          url,
-          kind: "password-reset"
-        });
-      }
+      autoSignIn: true
     },
     emailVerification: {
-      sendOnSignUp: env.emailPasswordEnabled,
-      sendOnSignIn: env.emailPasswordEnabled,
-      autoSignInAfterVerification: true,
-      expiresIn: 60 * 60,
-      sendVerificationEmail: async ({ user, url }) => {
-        await emailSender.send({
-          to: user.email,
-          subject: "Verifica tu email",
-          text: `Abre este enlace para verificar tu email: ${url}`,
-          url,
-          kind: "verification"
-        });
-      }
+      sendOnSignUp: false,
+      sendOnSignIn: false
     },
     session: {
       expiresIn: 60 * 60 * 24 * 7,
@@ -87,7 +91,7 @@ export function createAuth(env: ServerEnv, emailSender: EmailSender = getEmailSe
 
 export interface AuthRuntime {
   auth: ReturnType<typeof createAuth>["auth"];
-  pool: Pool;
+  pool: Pool | null;
   env: ServerEnv;
 }
 
