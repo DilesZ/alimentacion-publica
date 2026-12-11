@@ -38,7 +38,16 @@ try {
     try {
       execFileSync(
         esbuildBin,
-        [join("test", testFile), "--bundle", "--platform=node", "--format=esm", `--outfile=${bundle}`],
+        [
+          join("test", testFile),
+          "--bundle",
+          "--platform=node",
+          "--format=esm",
+          // [P3] better-auth/pg son CommonJS: el bundle ESM necesita un
+          // require real para sus require dinámicos de módulos de Node.
+          "--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
+          `--outfile=${bundle}`,
+        ],
         { cwd: root, stdio: "inherit" },
       );
     } catch (error) {

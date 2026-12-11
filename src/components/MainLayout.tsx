@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { usePlanner } from "../app/PlannerProvider";
 import { formatLongDate } from "../lib/dates";
+import { AccountPanel } from "./AccountPanel";
 import { BackupSection } from "./BackupSection";
 
 /**
@@ -63,6 +64,10 @@ export function MainLayout() {
             ))}
           </ul>
         </nav>
+
+        <a className="top-nav__account" href="#cuenta">
+          Tu cuenta
+        </a>
       </header>
 
       <main id="main-content" tabIndex={-1} className="page">
@@ -75,6 +80,7 @@ export function MainLayout() {
           del plan (del día 1 al último día del ciclo) y enlace a la
           configuración en Inicio. */}
       <footer className="app-footer">
+        <AccountPanel />
         <BackupSection />
         {/* [0027-A8] Sin «·» en el texto: flex con gap. */}
         <p className="app-footer__note meta-line">
@@ -85,8 +91,8 @@ export function MainLayout() {
           <span>{plan.input.days} días</span>
         </p>
         <p className="app-footer__note">
-          Las kcal y los precios son estimaciones. Tus datos viven solo en este navegador: no hay cuentas ni
-          sincronización. <Link to="/">Cambiar la configuración del plan</Link>
+          Las kcal y los precios son estimaciones. Sin cuenta, tus datos viven solo en este navegador;
+          con cuenta se sincronizan con tu perfil. <Link to="/">Cambiar la configuración del plan</Link>
         </p>
       </footer>
 

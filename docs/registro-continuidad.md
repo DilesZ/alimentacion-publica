@@ -138,6 +138,61 @@ La [0032] quedó en main (head `b49cde26`, UN solo envío grande por espejo) y e
 - Tipo de cambio: edicion
 - Detalle tecnico: entrada [0033] en los 5 docs con la causa raíz; la técnica anota la corrección en los párrafos A1 (anillo) y A8 (pastilla del hero); el manual aclara que el texto del anillo cabe con margen y que la pastilla separa la fecha de la etiqueta; el README actualiza la línea de validación a 235 tests.
 
+## [P3] 2026-12-11 - Login con Better Auth y base Neon (pendiente de aprobación de subida y de crear Neon/OAuth)
+
+#### Contexto previo
+
+Base main HEAD `011171b6` (tras la P2). David aprobó la P3 el 2026-12-11 a las 09:20 CET y decidió a las 09:21 CET que la v1 sale solo con Google OAuth. La base Neon y el cliente OAuth de Google aún no existen: son pasos manuales suyos en paralelo. Trabajo en `~/workspace/alimentacion-publica-p3/work/`; nada subido a GitHub ni a Vercel. Diseño seguido: `~/workspace/alimentacion-publica/plan/login-postgres.md`.
+
+#### Cambios realizados
+
+- Archivos: `api/auth.ts`, `api/profile.ts`, `api/plan.ts`, `api/migrate.ts`, `api/me.ts`, `api/_lib/{auth,email,env,http,repository,routes,validation,defaultDeps}.ts`
+- Tipo de cambio: alta
+- Detalle tecnico: Better Auth en Vercel Functions Node (Google OAuth; email+contraseña tras `AUTH_EMAIL_PASSWORD_ENABLED=false`, sin UI, envío desacoplado que falla cerrado); rutas de datos con 401 sin sesión y 503 sin configuración; migración idempotente con `sync_meta`; borrado de cuenta en cascada; validación completa de entrada; repositorio Neon con transacciones atómicas y snapshot completo + tablas normalizadas.
+- Archivos: `db/migrations/001_app_tables.sql`, `db/README.md`, `.env.example`, `vercel.json`, `tsconfig.api.json`, `package.json`, `package-lock.json`, `.gitignore`
+- Tipo de cambio: alta/edicion
+- Detalle tecnico: SQL propio idempotente (§5.2 del diseño) y orden de aplicación (CLI de Better Auth + SQL contra `DATABASE_URL_UNPOOLED`); rewrites para que `/api/auth/*` llegue al handler conservando la ruta y `/api/*` no caiga en el fallback SPA; typecheck de API en el build; dependencias `better-auth`, `pg`, `@neondatabase/serverless`; `.env*` ignorado salvo el ejemplo sin secretos.
+- Archivos: `src/lib/cloudState.ts`, `src/lib/cloudSync.ts`, `src/lib/authClient.ts`, `src/components/AccountPanel.tsx`, `src/components/MainLayout.tsx`, `src/components/BackupSection.tsx`, `src/styles.css`, `public/sw.js`
+- Tipo de cambio: alta/edicion
+- Detalle tecnico: panel «Tu cuenta» solo con «Continuar con Google», estado de sesión, migración automática en el primer login, nube manda si otro dispositivo ya migró, empuje de cambios por hash, limpieza de caché al cerrar sesión/borrar cuenta; cliente de auth bajo demanda; textos del pie actualizados; el service worker excluye `/api/*` de la caché (v3).
+- Archivos: `test/cloudAuth.test.ts`, `scripts/run-tests.mjs`, `README.md`, `CHANGELOG.md`, `docs/registro-continuidad.md`, `docs/tecnica.md`
+- Tipo de cambio: alta/edicion
+- Detalle tecnico: 11 tests nuevos con sesión/repositorio falsos; shim `createRequire` en el bundle de tests para las dependencias CommonJS; documentación P3 con estado honesto de verificación.
+
+#### Razones del cambio
+
+- Cuenta opcional con sincronización entre dispositivos sin bloquear el uso sin sesión y sin costes (Better Auth open-source + Neon Free + Vercel Hobby).
+- Email+contraseña fuera de la v1 por decisión de David hasta tener nombre/dominio y proveedor de email.
+
+#### Problemas resueltos
+
+- El service worker cacheaba GET del mismo origen: habría cacheado sesión y datos de `/api/*`. Excluido y caché subida a v3.
+- Sin Neon/OAuth, pulsar «Continuar con Google» habría llevado a una respuesta JSON 503: el cliente comprueba antes y enseña el aviso en la propia página.
+
+#### Decisiones tecnicas tomadas
+
+- Snapshot completo del estado en `plans.state_json`/`profiles.profile_json` además de las tablas normalizadas: la nube devuelve el plan exacto y las tablas sirven para consultas e historial.
+- Handlers con dependencias inyectables para probar rutas sin base real; repositorio perezoso para que importar una función sin variables no rompa la SPA.
+- Rewrite `/api/auth/:path*` con la ruta en `__auth_path` y reconstrucción de la URL original para Better Auth.
+
+#### Dependencias anadidas o eliminadas
+
+- Anadidas runtime: `better-auth`, `pg`, `@neondatabase/serverless`. Desarrollo: `@types/pg`.
+
+#### Configuraciones alteradas
+
+- `vercel.json`, `tsconfig.api.json`, `package.json`, `.gitignore`, `.env.example`.
+
+#### Proximos pasos pendientes
+
+- David crea la base Neon (Marketplace de Vercel) y el cliente OAuth de Google; variables en Vercel según `db/README.md`.
+- Aplicar tablas (CLI de Better Auth + SQL propio) y verificar login/migración/sincronización reales.
+- Aprobación de subida de la P3 en un solo envío agrupado.
+
+#### Estado del proyecto
+
+- Código completo y probado en local: tests 378/378, build OK con typecheck de API, verificación visual 44/44 (escritorio 1920 y móvil 390) sin sesión. Login real pendiente de Neon/OAuth. Plan por defecto intacto en 2150 kcal.
+
 ## [P2] 2026-12-11 - Onboarding público con BMR y aviso honesto fuera de rango (pendiente de aprobación de subida)
 
 ### Contexto previo

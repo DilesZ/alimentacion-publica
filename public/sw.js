@@ -1,4 +1,4 @@
-const CACHE_NAME = "planificador-saludable-cache-v2";
+const CACHE_NAME = "planificador-saludable-cache-v3";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/favicon.svg"];
 const MAX_CACHE_ENTRIES = 50;
 
@@ -36,6 +36,12 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  // [P3] La API de cuenta/sincronización nunca se cachea: sesión y
+  // datos deben venir siempre de la red.
+  if (url.pathname.startsWith("/api/")) {
     return;
   }
 

@@ -1,8 +1,8 @@
 // Copia de seguridad [0026-C-e] (nivel C, pieza C-e de la propuesta [0026]).
 //
 // Sección del pie de página: exportar e importar una copia de seguridad
-// de los datos del usuario. Sin cuentas ni sincronización (eso queda
-// fuera a propósito: exige backend y rompe la regla de cero costes).
+// de los datos del usuario. Complementa la cuenta opcional [P3]: la
+// copia sigue siendo útil sin sesión y como respaldo propio.
 //
 // Flujo:
 // - Exportar: la copia se construye con el estado actual (el plan y las
@@ -140,7 +140,7 @@ export function BackupSection() {
       <h2 id="backup-title">Copia de seguridad</h2>
       <p>
         Tu plan, tus días de comer fuera, tus recetas cambiadas a mano y tu carrito viven solo en este navegador. Si borras los
-        datos del navegador o cambias de dispositivo, se pierden: no hay cuentas ni sincronización. Guarda una copia de vez en
+        datos del navegador o cambias de dispositivo, se pierden si no has entrado con tu cuenta. Guarda una copia de vez en
         cuando y guárdala fuera del navegador.
       </p>
 

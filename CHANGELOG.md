@@ -14,6 +14,30 @@ Historial secuencial del proyecto para reanudar el trabajo sin depender del cont
 
 Cada entrada se numera de forma secuencial, incluye timestamp, contexto previo, cambios realizados, razon tecnica, impacto y estado resultante. Cuando el detalle completo es demasiado extenso, este archivo resume y delega el desglose exhaustivo a `docs/registro-continuidad.md`.
 
+## [P3] 2026-12-11 - Login con Better Auth y base Neon (pendiente de aprobación de subida y de crear Neon/OAuth)
+
+### Contexto previo
+
+La P2 dejó el onboarding público con BMR en main (`011171b6`). David aprobó la P3 el 2026-12-11 a las 09:20 CET («Continua con login y neon») y a las 09:21 CET decidió que la v1 sale **solo con Google OAuth**: email+contraseña queda fuera hasta tener nombre y dominio definitivos para un proveedor de email. La base Neon y el cliente OAuth de Google todavía no existen (pasos manuales de David en el panel de Vercel y Google Cloud Console), así que esta pieza implementa y prueba todo el código en local y documenta qué queda sin verificar. Nada subido a GitHub ni a Vercel.
+
+### Diseño elegido
+
+- **Better Auth autoalojado** (`api/auth.ts`, `api/_lib/auth.ts`) en Vercel Functions Node contra Neon Postgres: Google OAuth como único método visible; email+contraseña cableado tras `AUTH_EMAIL_PASSWORD_ENABLED` (desactivado por defecto, sin UI) con el envío de email desacoplado en `api/_lib/email.ts` (interfaz `EmailSender`, implementación pendiente que falla cerrado). Sin variables de servidor, las rutas responden 503 y la SPA sigue en modo local.
+- **Rutas de datos con sesión obligatoria** (401 sin sesión): `GET/PUT /api/profile`, `GET/PUT /api/plan`, `POST /api/migrate` (idempotente con `sync_meta`: repetirla no duplica ni sobrescribe) y `GET/DELETE /api/me` (borrado de cuenta con cascada RGPD). Validación de entrada completa en el servidor (`api/_lib/validation.ts`): tipos, rangos, fechas, tamaños.
+- **Repositorio Neon** (`api/_lib/repository.ts`): driver HTTP de Neon con transacciones atómicas; guarda el snapshot completo del estado (perfil + plan) y puebla las tablas normalizadas del diseño (`profiles`, `plans`, `plan_days`, `plan_meals`, `manual_overrides`, `eating_out_days`, `shopping_lists/items`, `sync_meta`). SQL versionado e idempotente en `db/migrations/001_app_tables.sql`; orden de aplicación (CLI de Better Auth + SQL propio) en `db/README.md`.
+- **Cliente** (`src/components/AccountPanel.tsx`, `src/lib/authClient.ts`, `src/lib/cloudSync.ts`, `src/lib/cloudState.ts`): panel «Tu cuenta» en el pie y enlace en la cabecera, solo «Continuar con Google»; estado de sesión; migración automática en el primer login (si otro dispositivo ya migró, la nube manda y localStorage se reescribe como caché); empuje de cambios locales con detección por hash; cerrar sesión y borrar cuenta limpian la caché local del usuario. El cliente de Better Auth se carga bajo demanda (chunk aparte) para no engordar el bundle principal. El service worker ya no cachea `/api/*` (caché v3).
+- **Sin sesión, todo como antes**: onboarding, plan local y buscador intactos; el perfil por defecto sigue en exactamente 2150 kcal.
+
+### Medido
+
+- Tests 378/378 en verde (367 de la base + 11 nuevos de cuenta: 401 sin sesión en las 4 rutas, migración idempotente, perfil/plan, borrado, validación, entorno sin variables, Better Auth con Google activo y email+contraseña desactivado, caché local, plan por defecto 2150, UI solo Google, SQL/rewrites/service worker).
+- Build OK con typecheck de la API incluido (`tsc -p tsconfig.api.json`): bundle principal `index-zwMdw7H1.js` 407,10 kB (gzip 110,22 kB), chunk de auth bajo demanda 30,64 kB (gzip 11,05 kB), CSS 34,96 kB (gzip 6,57 kB).
+- Verificación visual local (build + `vite preview`, escritorio 1920 y móvil 390): 44/44 en verde — onboarding en instalación limpia, Inicio sin sesión con anillo 2129/2150 y 198 €, panel «Tu cuenta» con solo «Continuar con Google» y sin formulario de email+contraseña, mensaje honesto en página cuando el servidor responde 503 (sin Neon/OAuth), buscador con los conteos exactos (118, sopa 2, fruta 7, vegana 52, pescado 0), sin desbordamiento horizontal en las 4 rutas.
+
+### Pendiente de verificar (espera a Neon y OAuth)
+
+Login real con Google (callback y cookies), migración y sincronización reales entre dispositivos, generación de tablas con la CLI de Better Auth contra Neon y ejecución del SQL propio contra la base real. Variables exactas que deben existir en Vercel: `DATABASE_URL`, `DATABASE_URL_UNPOOLED` (inyectadas por Neon), `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (y `AUTH_EMAIL_PASSWORD_ENABLED=false` en la v1).
+
 ## [P2] 2026-12-11 - Onboarding público con BMR y aviso honesto fuera de rango (pendiente de aprobación de subida)
 
 ### Contexto previo

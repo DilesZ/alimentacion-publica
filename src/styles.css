@@ -2515,3 +2515,45 @@ button.day-strip__day { font: inherit; cursor: pointer; }
   font-weight: 700;
   text-align: right;
 }
+
+/* ==========================================================================
+   [P3] Cuenta y sincronización (login con Google, opcional)
+   ========================================================================== */
+
+.top-nav__account {
+  margin-left: auto;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  color: var(--color-accent-deep);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.top-nav__account:hover { background: var(--color-accent-soft); }
+
+.account-panel__text { margin: 0; color: var(--color-muted); }
+.account-panel__status { margin: 0; color: var(--color-accent-deep); font-weight: 600; }
+.account-panel__fineprint { margin: 0; color: var(--color-muted); font-size: 0.88rem; }
+.account-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.account-panel__confirm { color: var(--color-bad); font-weight: 600; }
+.account-panel__google {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+  color: var(--color-ink);
+}
+.account-panel__google:hover { border-color: var(--color-accent); color: var(--color-ink); }
+.account-panel__google-mark { width: 18px; height: 18px; flex: none; }
+
+@media (max-width: 640px) {
+  .account-panel__actions .btn { flex: 1 1 auto; justify-content: center; }
+  .top-nav__account { padding: 6px 10px; font-size: 0.9rem; }
+}
