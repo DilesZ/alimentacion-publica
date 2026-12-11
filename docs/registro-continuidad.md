@@ -138,6 +138,66 @@ La [0032] quedó en main (head `b49cde26`, UN solo envío grande por espejo) y e
 - Tipo de cambio: edicion
 - Detalle tecnico: entrada [0033] en los 5 docs con la causa raíz; la técnica anota la corrección en los párrafos A1 (anillo) y A8 (pastilla del hero); el manual aclara que el texto del anillo cabe con margen y que la pastilla separa la fecha de la etiqueta; el README actualiza la línea de validación a 235 tests.
 
+## [P2.1] 2026-12-11 - fix: crear mi perfil tras saltar el onboarding (pendiente de aprobación de subida)
+
+#### Contexto previo
+
+Base main HEAD `8f92e1ab` (tras la P4.1, verificada en vivo). Revisando el camino de quien entra por primera vez apareció un defecto de la P2 confirmado en producción el 2026-12-11: quien pulsa «Saltar» en la primera visita queda sin ninguna vía visible para crear su perfil después. No aparece «Cambiar mi perfil», recargar no restaura el onboarding y «Configurar plan» solo desplaza hasta «Configura tu plan» y la expande. David aprobó el 2026-12-11 a las 20:14 CET preparar la corrección en local y traerla a aprobación antes de subirla.
+
+#### Causa raíz
+
+En `src/pages/HomePage.tsx` el bloque «Tu perfil»/«Cambiar mi perfil» solo se renderizaba si existía perfil guardado (`savedProfile ? (...) : null`, con el comentario «Sin perfil guardado no se enseña nada») y abrir el onboarding exigía perfil (`editingProfile && savedProfile`). Como en `src/lib/onboarding.ts` «Saltar» guarda «skipped» igual que «done», `shouldShowOnboarding` no vuelve a abrir la puerta. Resultado: quien saltó no tenía forma de crear su perfil, pese a que el comentario del módulo dice que saltar «no es un callejón sin salida».
+
+#### Cambios realizados
+
+- Archivo: `src/pages/HomePage.tsx`
+- Tipo de cambio: edicion
+- Detalle tecnico: el estado `editingProfile` pasa a `profileFormOpen` y la guarda ya no exige perfil: con perfil guardado abre el onboarding en modo `"edit"` pre-rellenado como antes; sin perfil lo abre en modo `"create"` con el formulario vacío. En «Configura tu plan», sin perfil guardado se muestra «Tu perfil: todavía no tienes perfil, así que tu plan usa el modo de vida elegido, sin objetivo personalizado…» con botón «Crear mi perfil»; con perfil, el resumen y «Cambiar mi perfil» quedan como estaban.
+- Archivo: `src/components/Onboarding.tsx`
+- Tipo de cambio: edicion
+- Detalle tecnico: modo nuevo `"create"` junto a `"first"` y `"edit"`. Se comporta como la edición en lo que importa (sin progreso persistido, salir es «Cancelar» y deja el plan intacto, sin atajo «¿Ya tienes cuenta? Iniciar sesión», que es solo de primera visita porque quien crea su perfil tras saltar ya está dentro de la app y el acceso vive en «Tu cuenta») y como la primera visita al terminar (guarda el perfil, genera el plan con el objetivo personalizado —con el aviso honesto fuera de rango y su alternativa, que no dependen del modo— y marca el onboarding como «done»).
+- Archivo: `src/lib/onboarding.ts`
+- Tipo de cambio: edicion
+- Detalle tecnico: solo el comentario de cabecera: saltar no es un callejón sin salida porque [P2.1] el perfil se puede crear después desde «Configura tu plan». Sin cambios de lógica: «skipped» sigue cerrando la puerta y el marcador de la P4.1 no se toca.
+- Archivo: `test/onboardingProfile.test.ts`
+- Tipo de cambio: edicion
+- Detalle tecnico: 4 tests nuevos en el describe «crear el perfil tras saltar el onboarding [P2.1]»: saltar deja sin perfil y sin onboarding pero el perfil se puede crear después y aplica el objetivo (2160 kcal del perfil de referencia); «Configura tu plan» ofrece «Crear mi perfil» sin perfil y «Cambiar mi perfil» con perfil, y la guarda no exige perfil; el modo creación cancela sin tocar el plan, sin atajo de cuenta y marca «done» al terminar; el aviso honesto fuera de rango también aplica tras saltar. El test de UI de la P2 se ajusta al nuevo nombre del modo (`"edit"` en vez de `mode="edit"` literal).
+- Archivos: `README.md`, `CHANGELOG.md`, `docs/registro-continuidad.md`
+- Tipo de cambio: edicion
+- Detalle tecnico: entrada P2.1 con causa raíz y corrección; README actualiza la validación a 396 tests.
+
+#### Razones del cambio
+
+- La gracia de la app pública es que cualquier persona se haga su dieta personalizada: quien salta la primera visita (prisa, curiosidad) no puede quedarse para siempre con el plan por defecto sin vía para personalizarlo.
+- «Cancelar» debe dejar el plan intacto igual que en la edición: abrir el formulario para mirarlo no puede costar el plan actual.
+- El atajo de cuenta no va en modo creación: es para quien llega a la puerta sin poder entrar; quien ya está dentro tiene «Tu cuenta» visible.
+
+#### Problemas resueltos
+
+- Sin vía visible para crear el perfil tras saltar el onboarding de primera visita.
+
+#### Decisiones tecnicas tomadas
+
+- Modo `"create"` explícito en vez de reutilizar `"edit"` sin perfil: el comportamiento difiere en lo justo (marcar «done» al terminar) y el código dice lo que hace; la superficie añadida es mínima porque el resto del flujo es compartido.
+- Sin cambios de esquema, de login ni de sincronización: el perfil creado tras saltar se guarda y sincroniza igual que el de la primera visita.
+
+#### Dependencias anadidas o eliminadas
+
+- Ninguna.
+
+#### Configuraciones alteradas
+
+- Ninguna en Vercel ni Neon. Solo código y docs.
+
+#### Proximos pasos pendientes
+
+- Aprobación de subida de la P2.1 en un solo envío agrupado y verificación en vivo del caso saltar → crear perfil después.
+- Nombre final y alcance v1 sobre perder peso, como ya estaba pendiente.
+
+#### Estado del proyecto
+
+- Pieza preparada en local sobre `8f92e1ab`: tests 396/396, build OK con typecheck de API y visual local 38/38 en escritorio 1920 y móvil 390 (onboarding con atajo en instalación limpia, saltar con plan por defecto intacto 2129/2150, «Crear mi perfil» visible sin perfil, modo creación con «Cancelar» y sin atajo de cuenta, cancelar con el plan intacto, crear el perfil de referencia con resumen de 2160 kcal y plan generado con ese objetivo, resumen «Tu perfil» con «Cambiar mi perfil», recarga sin onboarding con el objetivo persistiendo; sin desbordamiento horizontal). El plan por defecto sigue en exactamente 2150 kcal y sin sesión la app sigue en modo local.
+
 ## [P4.1] 2026-12-11 - fix: el onboarding no tapa el acceso a la cuenta tras cerrar sesión o borrarla (pendiente de aprobación de subida)
 
 #### Contexto previo

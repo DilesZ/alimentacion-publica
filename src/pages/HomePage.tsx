@@ -119,8 +119,11 @@ export default function HomePage() {
   const [reanchorNotice, setReanchorNotice] = useState("");
   // [P2] Editar el perfil desde «Configura tu plan»: enseña el
   // onboarding pre-rellenado con el perfil guardado, en modo edición.
-  const [editingProfile, setEditingProfile] = useState(false);
-  // Perfil guardado [P2]: se relee al abrir/cerrar la edición, para
+  // [P2.1] Sin perfil guardado (quien saltó la primera visita), el
+  // mismo botón abre el onboarding en modo creación: saltar no es un
+  // callejón sin salida.
+  const [profileFormOpen, setProfileFormOpen] = useState(false);
+  // Perfil guardado [P2]: se relee al abrir/cerrar el formulario, para
   // que el resumen enseñe el perfil nuevo tras guardarlo.
   const savedProfile = useMemo(() => {
     try {
@@ -128,7 +131,7 @@ export default function HomePage() {
     } catch {
       return null;
     }
-  }, [editingProfile]);
+  }, [profileFormOpen]);
 
   usePageMeta({
     title: "Inicio | Planificador Nutricional Saludable",
@@ -306,9 +309,18 @@ export default function HomePage() {
 
   // [P2] Editar el perfil: el onboarding pre-rellenado sustituye la
   // página mientras dura la edición; al terminar o cancelar se vuelve
-  // a Inicio con el plan (nuevo o intacto).
-  if (editingProfile && savedProfile) {
-    return <Onboarding initialProfile={savedProfile} mode="edit" onDone={() => setEditingProfile(false)} />;
+  // a Inicio con el plan (nuevo o intacto). [P2.1] Sin perfil
+  // guardado se abre en modo creación, con el formulario vacío: la
+  // guarda ya no exige perfil, que era lo que dejaba a quien saltó
+  // sin vía para crear el suyo.
+  if (profileFormOpen) {
+    return (
+      <Onboarding
+        initialProfile={savedProfile ?? undefined}
+        mode={savedProfile ? "edit" : "create"}
+        onDone={() => setProfileFormOpen(false)}
+      />
+    );
   }
 
   // [0026-C-d] Las comidas del día se leen a través de dayRows
@@ -1001,7 +1013,9 @@ export default function HomePage() {
           <div id="config-form" className="form-grid">
             {/* [P2] Tu perfil: resumen del perfil guardado en el
                 onboarding y botón para editarlo (abre el onboarding
-                pre-rellenado). Sin perfil guardado no se enseña nada. */}
+                pre-rellenado). [P2.1] Sin perfil guardado (quien
+                saltó la primera visita) se ofrece crearlo: antes no
+                se enseñaba nada y no había vía para hacerlo después. */}
             {savedProfile ? (
               <div className="form-group">
                 <p>
@@ -1010,12 +1024,25 @@ export default function HomePage() {
                   {GOAL_LABELS[savedProfile.goal]} → {personalize(savedProfile).target.calories} kcal/día
                 </p>
                 <p>
-                  <button className="btn btn--ghost" type="button" onClick={() => setEditingProfile(true)}>
+                  <button className="btn btn--ghost" type="button" onClick={() => setProfileFormOpen(true)}>
                     Cambiar mi perfil
                   </button>
                 </p>
               </div>
-            ) : null}
+            ) : (
+              <div className="form-group">
+                <p>
+                  <strong>Tu perfil:</strong> todavía no tienes perfil, así que tu plan usa el modo de vida
+                  elegido, sin objetivo personalizado. Crea tu perfil para calcular tus calorías según tu edad,
+                  peso, altura, actividad y objetivo.
+                </p>
+                <p>
+                  <button className="btn btn--ghost" type="button" onClick={() => setProfileFormOpen(true)}>
+                    Crear mi perfil
+                  </button>
+                </p>
+              </div>
+            )}
             <div className="form-group">
               <label htmlFor="form-people">Personas</label>
               <input

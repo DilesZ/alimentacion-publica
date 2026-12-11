@@ -14,6 +14,32 @@ Historial secuencial del proyecto para reanudar el trabajo sin depender del cont
 
 Cada entrada se numera de forma secuencial, incluye timestamp, contexto previo, cambios realizados, razon tecnica, impacto y estado resultante. Cuando el detalle completo es demasiado extenso, este archivo resume y delega el desglose exhaustivo a `docs/registro-continuidad.md`.
 
+## [P2.1] 2026-12-11 - Crear mi perfil tras saltar el onboarding (pendiente de aprobación de subida)
+
+### Contexto previo
+
+La P4.1 quedó en main (`8f92e1ab`) y verificada en vivo. Revisando el camino de quien entra por primera vez apareció un defecto de la P2 confirmado en producción el 2026-12-11: quien pulsa «Saltar» en la primera visita queda sin ninguna vía visible para crear su perfil después. No aparece «Cambiar mi perfil», recargar no restaura el onboarding y «Configurar plan» solo desplaza hasta «Configura tu plan». David aprobó el 2026-12-11 preparar la corrección en local.
+
+### Causa raíz
+
+En `src/pages/HomePage.tsx` el bloque «Tu perfil»/«Cambiar mi perfil» solo se renderizaba si existía perfil guardado (`savedProfile ? (...) : null`) y abrir el onboarding exigía perfil (`editingProfile && savedProfile`). Como en `src/lib/onboarding.ts` «Saltar» guarda «skipped» igual que «done», la puerta no vuelve a abrirse y quien saltó no tenía forma de crear su perfil, pese a que el propio módulo dice que saltar «no es un callejón sin salida».
+
+### Cambios
+
+- **Cliente** (`src/pages/HomePage.tsx`, `src/components/Onboarding.tsx`, `src/lib/onboarding.ts`): en «Configura tu plan», sin perfil guardado se muestra «Tu perfil: todavía no tienes perfil…» con botón «Crear mi perfil», que abre el onboarding en un modo nuevo `"create"` (mismo flujo de 3 pasos, formulario vacío, aviso honesto fuera de rango y alternativa igual que en la primera visita). «Cancelar» deja el plan intacto, igual que en la edición, y al terminar se guarda el perfil, se genera el plan con el objetivo personalizado y el marcador pasa a «done». El atajo «¿Ya tienes cuenta? Iniciar sesión» de la P4.1 sigue solo en la primera visita: en modo creación no tiene sentido, porque el usuario ya está dentro de la app y el acceso vive en «Tu cuenta». Con perfil guardado, «Cambiar mi perfil» se comporta como antes.
+- **Docs**: entrada P2.1 en README, CHANGELOG y `docs/registro-continuidad.md` con causa raíz y corrección.
+
+### Medido
+
+- Tests 396/396 en verde (392 de la base + 4 nuevos: saltar deja sin perfil y sin onboarding pero el perfil se puede crear después aplicando el objetivo de 2160 kcal del perfil de referencia; «Configura tu plan» ofrece «Crear mi perfil» sin perfil y «Cambiar mi perfil» con perfil; el modo creación cancela sin tocar el plan, sin atajo de cuenta y marca «done» al terminar; el aviso fuera de rango también aplica tras saltar).
+- Build OK con typecheck de API.
+- Verificación visual local (build + `vite preview`, escritorio 1920 y móvil 390, capturas en `capturas-p21/` del directorio de trabajo): 38/38 en verde — onboarding con atajo en instalación limpia, saltar con plan por defecto intacto (2129/2150), «Crear mi perfil» visible sin perfil, modo creación con «Cancelar» y sin atajo de cuenta, cancelar con el plan intacto, crear el perfil de referencia con resumen de 2160 kcal y plan generado con ese objetivo, resumen «Tu perfil» con «Cambiar mi perfil», recarga sin onboarding con el objetivo persistiendo; sin desbordamiento horizontal.
+- El plan por defecto sigue en exactamente 2150 kcal, sin sesión la app sigue en modo local y el marcador de la P4.1 no regresa (cerrar sesión/borrar cuenta siguen llevando al formulario).
+
+### Pendiente tras la aprobación de subida
+
+- Subida a main en un solo envío agrupado y verificación en vivo del caso saltar → crear perfil después.
+
 ## [P4.1] 2026-12-11 - El onboarding no tapa el acceso a la cuenta (pendiente de aprobación de subida)
 
 ### Contexto previo

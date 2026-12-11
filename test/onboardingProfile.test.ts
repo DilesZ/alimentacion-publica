@@ -16,14 +16,17 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   ONBOARDING_FORM_DEFAULTS,
+  ONBOARDING_STORAGE_KEY,
   PROFILE_STORAGE_KEY,
   buildOnboardingInput,
   formErrors,
   formToProfile,
+  markOnboardingSeen,
   outOfRangeAlternative,
   profileToForm,
   readProfile,
   sanitizeProfile,
+  shouldShowOnboarding,
   writeProfile,
   type OnboardingFormState,
   type StorageReader
@@ -236,8 +239,77 @@ describe("UI del onboarding público [P2] (sin DOM)", () => {
     const page = read("src/pages/HomePage.tsx");
     assert.match(page, /Tu perfil:/, "falta el resumen del perfil en Configura tu plan");
     assert.match(page, /Cambiar mi perfil/, "falta el botón de editar el perfil");
-    assert.match(page, /mode="edit"/, "la edición debe abrir el onboarding en modo edición");
+    assert.match(page, /"edit"/, "la edición debe abrir el onboarding en modo edición");
     assert.match(page, /customDailyTarget: undefined/, "cambiar el modo de vida debe descartar el objetivo personalizado");
     assert.match(page, /objetivo personalizado de \{plan\.input\.customDailyTarget\.calories\}/, "falta el aviso del objetivo personalizado");
+  });
+});
+
+describe("crear el perfil tras saltar el onboarding [P2.1]", () => {
+  it("saltar deja sin perfil y sin onboarding, pero el perfil se puede crear después y aplica el objetivo", () => {
+    const storage = fakeStorage();
+    markOnboardingSeen(storage, "skipped");
+    // Tras saltar: la puerta no vuelve a abrirse y no hay perfil.
+    assert.equal(storage.getItem(ONBOARDING_STORAGE_KEY), '"skipped"');
+    assert.equal(shouldShowOnboarding(storage), false);
+    assert.equal(readProfile(storage), null);
+    // Crear el perfil después (mismo flujo que la primera visita):
+    // se guarda y el input lleva el objetivo personalizado (2160).
+    const profile = formToProfile(validForm())!;
+    writeProfile(storage, profile);
+    assert.deepEqual(readProfile(storage), profile);
+    assert.equal(buildOnboardingInput(validForm()).customDailyTarget?.calories, 2160);
+  });
+
+  it("«Configura tu plan» ofrece «Crear mi perfil» sin perfil y «Cambiar mi perfil» con perfil", () => {
+    const page = read("src/pages/HomePage.tsx");
+    assert.match(page, /Crear mi perfil/, "sin perfil debe ofrecerse crearlo");
+    assert.match(page, /Cambiar mi perfil/, "con perfil debe ofrecerse cambiarlo");
+    assert.match(page, /savedProfile \? "edit" : "create"/, "sin perfil el onboarding abre en modo creación");
+    assert.doesNotMatch(
+      page,
+      /profileFormOpen && savedProfile/,
+      "la guarda no debe exigir perfil: era el callejón sin salida de quien saltó"
+    );
+  });
+
+  it("el modo creación cancela sin tocar el plan, sin atajo de cuenta y marca «done» al terminar", () => {
+    const component = read("src/components/Onboarding.tsx");
+    assert.match(component, /"first" \| "edit" \| "create"/, "falta el modo creación");
+    assert.match(
+      component,
+      /const skip = \(\) => \{[\s\S]*?if \(mode !== "first"\) \{\s*onDone\(\);\s*return;/,
+      "en creación, salir es «Cancelar»: solo onDone, sin generar ni guardar"
+    );
+    assert.match(component, /mode === "first" \? "Saltar" : "Cancelar"/, "el botón debe decir «Cancelar» en creación");
+    assert.match(
+      component,
+      /\{mode === "first" \? \(\s*<button[^>]*onClick=\{goToSignIn\}/,
+      "el atajo «¿Ya tienes cuenta?» es solo de primera visita, no del modo creación"
+    );
+    assert.match(
+      component,
+      /if \(mode !== "edit"\) \{\s*try \{\s*markOnboardingSeen\(window\.localStorage, "done"\)/,
+      "al crear el perfil el marcador pasa a «done»"
+    );
+  });
+
+  it("el aviso honesto fuera de rango también aplica al crear el perfil tras saltar", () => {
+    // La alternativa no depende del modo: el mismo finish() la ofrece.
+    const form = validForm({
+      age: 32,
+      sex: "mujer",
+      weightKg: 62,
+      heightCm: 165,
+      activity: "ligero",
+      goal: "perder"
+    });
+    assert.notEqual(outOfRangeAlternative(form), null);
+    const component = read("src/components/Onboarding.tsx");
+    assert.match(
+      component,
+      /step < 2 \?[\s\S]*?: alternative \?/,
+      "los botones de la alternativa fuera de rango no deben depender del modo"
+    );
   });
 });

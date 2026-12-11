@@ -29,6 +29,11 @@
 // - [P4.1] Quien ya tiene cuenta tiene atajo visible («¿Ya tienes
 //   cuenta? Iniciar sesión») que salta la puerta y aterriza en el
 //   formulario de «Tu cuenta»: el onboarding nunca tapa el acceso.
+// - [P2.1] Quien saltó la primera visita puede crear su perfil
+//   después desde «Configura tu plan» («Crear mi perfil», modo
+//   "create"): mismo flujo de 3 pasos, «Cancelar» deja el plan
+//   intacto y sin atajo de cuenta (no es primera visita: ya está
+//   dentro de la app y el acceso vive en «Tu cuenta»).
 // - El paso y las respuestas sobreviven a una recarga: se restauran
 //   del progreso guardado y se persisten en cada cambio.
 // - Los números sin rellenar son "" (cadena vacía): la UI no inventa
@@ -110,8 +115,12 @@ export function Onboarding({
   initialProfile?: PersonalProfile;
   /** "first": primera visita (marca done/skipped, guarda el progreso).
    * "edit": editar el perfil desde «Configura tu plan» (no toca la
-   * puerta ni el progreso; «Saltar» es «Cancelar»). */
-  mode?: "first" | "edit";
+   * puerta ni el progreso; «Saltar» es «Cancelar»).
+   * "create" [P2.1]: crear el perfil tras haber saltado la primera
+   * visita, desde «Configura tu plan» (sin progreso ni atajo de
+   * cuenta; «Cancelar» deja el plan intacto; al terminar marca
+   * «done»). */
+  mode?: "first" | "edit" | "create";
 }) {
   const { generatePlanFromInput } = usePlanner();
   // [0044-L2] El flujo sobrevive a una recarga: el paso y las respuestas
@@ -119,7 +128,7 @@ export function Onboarding({
   // la primera visita) y se persisten en cada cambio, incluido el
   // montaje, para que una recarga sin haber tocado nada también reanude.
   const [initialProgress] = useState(() => {
-    if (mode === "edit") return null;
+    if (mode !== "first") return null;
     try {
       return readOnboardingProgress(window.localStorage);
     } catch {
@@ -171,7 +180,7 @@ export function Onboarding({
       if (profile) {
         writeProfile(window.localStorage, profile);
       }
-      if (mode === "first") {
+      if (mode !== "edit") {
         try {
           markOnboardingSeen(window.localStorage, "done");
         } catch {
@@ -179,6 +188,8 @@ export function Onboarding({
           // volvería a enseñar el onboarding en la próxima visita, pero el
           // plan seguiría siendo el elegido.
         }
+      }
+      if (mode === "first") {
         clearOnboardingProgress(window.localStorage);
       }
       onDone();
@@ -186,7 +197,10 @@ export function Onboarding({
   };
 
   const skip = () => {
-    if (mode === "edit") {
+    // [P2.1] En edición y en creación tras saltar, salir es
+    // «Cancelar»: no se genera plan ni se guarda perfil, el plan
+    // actual queda intacto.
+    if (mode !== "first") {
       onDone();
       return;
     }
@@ -516,7 +530,7 @@ export function Onboarding({
             </button>
           )}
           <button className="btn btn--ghost" type="button" onClick={skip}>
-            {mode === "edit" ? "Cancelar" : "Saltar"}
+            {mode === "first" ? "Saltar" : "Cancelar"}
           </button>
           {mode === "first" ? (
             <button className="btn btn--ghost" type="button" onClick={goToSignIn}>

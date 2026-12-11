@@ -16,7 +16,8 @@
 // - Se puede saltar («Saltar»): se usa el plan por defecto y no vuelve
 //   a aparecer (se guarda «skipped», igual que «done» al terminar).
 // - Sin cuentas, sin obligar: saltar es una opción visible, no un
-//   callejón sin salida.
+//   callejón sin salida. [P2.1] Quien saltó puede crear su perfil
+//   después desde «Configura tu plan» («Crear mi perfil»).
 // - Este módulo es puro salvo la lectura del almacenamiento, que se
 //   inyecta para poder probarlo sin navegador (ver
 //   test/onboarding.test.ts): la UI lo llama con window.localStorage.
