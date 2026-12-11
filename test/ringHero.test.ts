@@ -163,8 +163,16 @@ describe("hero kicker [0033]: la fecha y «Tu plan mensual» se distinguen", () 
   });
 
   it("la regla no toca la pastilla de Onboarding ni usa un glifo suelto", () => {
-    const occurrences = css.match(/\.hero-kicker\s*>\s*span:last-child/g) ?? [];
-    assert.equal(occurrences.length, 1, "la regla de la última span debe aparecer una sola vez, con ámbito .page-hero");
+    // [P1-D1] La divisoria [0033] sigue apareciendo una sola vez (con
+    // border-left visible); la excepción móvil de P1 la quita cuando la
+    // etiqueta envuelve a su propia línea (≤640 px), sin tocar Onboarding.
+    const dividers = css.match(/\.hero-kicker\s*>\s*span:last-child\s*\{[^}]*border-left:\s*1px solid/g) ?? [];
+    assert.equal(dividers.length, 1, "la divisoria de la última span debe aparecer una sola vez, con ámbito .page-hero");
+    assert.match(
+      css,
+      /@media\s*\(max-width:\s*640px\)[\s\S]*?\.hero-kicker\s*>\s*span:last-child\s*\{\s*border-left:\s*none/,
+      "falta la excepción móvil P1 que quita la divisoria al envolver"
+    );
     assert.doesNotMatch(
       css,
       /\.hero-kicker[^{]*::before[^}]*content:\s*"·/,

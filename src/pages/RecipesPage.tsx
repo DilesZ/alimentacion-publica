@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { usePageMeta } from "../app/usePageMeta";
 import { foodMap, mealLabels, recipes } from "../data/catalog";
 import { formatNumber, ingredientsToNutrients } from "../lib/nutrition";
-import { recipeMatchesSearch } from "../lib/recipeSearch";
+import { formatRecipeCountLabel, recipeMatchesSearch } from "../lib/recipeSearch";
 import { getRecipeCardArt } from "../lib/recipeArt";
 import {
   RECIPE_DETAIL_PARAM,
@@ -239,7 +239,8 @@ export default function RecipesPage() {
         <h1>Recetas</h1>
         {/* [0027-A8] Sin «·» en el texto: flex con gap. */}
         <p className="meta-line">
-          <span>{recipes.length} recetas disponibles</span>
+          {/* [P1] El recuento refleja el filtrado (antes siempre el total). */}
+          <span>{formatRecipeCountLabel(filteredRecipes.length, recipes.length)}</span>
           <span>Todas se cocinan en airfryer</span>
         </p>
       </section>

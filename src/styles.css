@@ -2398,3 +2398,87 @@ button.day-strip__day { font: inherit; cursor: pointer; }
    que el texto parta. */
 .app-footer > * { min-width: 0; }
 .page-hero > * { min-width: 0; }
+
+/* ==========================================================================
+   [P1] Defectos de la comprobación visual de la app pública (2026-12-10
+   19:10 CET, layout móvil en retrato) + certificación de escritorio.
+   Solo presentación y un texto (D4); sin tocar generador, catálogo,
+   pesos, boosters, persistencia, onboarding ni lógica. Cada regla va al
+   final y gana por cascada, como el resto de fragmentos del archivo.
+   ========================================================================== */
+
+/* --- D1: la píldora de fecha del héroe de Inicio se partía en dos
+   líneas hasta en escritorio (1920 px) ---
+   Causa raíz (medida con Playwright sobre la base d1aef330): la
+   pastilla es inline-flex con flex-wrap: wrap (regla [0027]-A8) y
+   width: fit-content; el contenido (Hoy + fecha + «Tu plan mensual»,
+   579 px) no cabe en su caja de contenido por unos pocos px, así que
+   la etiqueta caía a una segunda línea y su divisoria (border-left de
+   [0033], pensada para separar fecha y etiqueta EN LA MISMA línea)
+   quedaba como un trazo suelto al principio de esa línea. La
+   pastilla medía 579×65 px en dos líneas; con flex-wrap: nowrap mide
+   579×33 px en una sola línea, sin cambiar de ancho: el contenido
+   cabe, lo que fallaba era el envoltorio.
+   Arreglo: a partir de 641 px (el contenido mide 579 px y la columna
+   a 641 px ya tiene 609 px: cabe) la pastilla no envuelve; por debajo
+   de 640 px tiene que envolver (a 390 px el contenido no cabe) y la
+   etiqueta va en su propia línea, así que la divisoria sobra y se
+   quita. La pastilla de Onboarding no se toca (no vive en .page-hero)
+   y las de Calendario/Recetas/Compras tienen un solo span. */
+@media (min-width: 641px) {
+  .page-hero .hero-kicker { flex-wrap: nowrap; }
+}
+@media (max-width: 640px) {
+  .page-hero .hero-kicker > span:last-child { border-left: none; padding-left: 0; }
+}
+
+/* --- D2: «Ver la compra» parecía indentado en móvil (390 px) ---
+   Causa raíz (medida): en móvil la barra de botones del héroe
+   envuelve y «Ver la compra» cae solo a una segunda línea. Su caja
+   empieza en el mismo x que «Generar nuevo plan» (16 px), y su texto
+   también (35 px en ambos: el padding de 18 px es igual), pero es un
+   .btn--ghost transparente: sin fondo ni borde, lo único visible es
+   el texto, 19 px a la derecha del borde visible del botón primario
+   de la línea de arriba, así que se lee como indentado. En escritorio
+   los tres botones van en una fila y no se reproduce.
+   Arreglo: solo en móvil (≤640 px) los botones fantasma de la barra
+   del héroe llevan el fondo de su propio hover (accent-soft): la caja
+   del botón se ve y empieza en el borde de la columna como el
+   primario. Sin tocar el escritorio ni el resto de .btn--ghost. */
+@media (max-width: 640px) {
+  .page-hero .toolbar .btn--ghost { background: var(--color-accent-soft); }
+}
+
+/* --- D3: los chips de filtro se veían cortados por la derecha (390 px) ---
+   Causa raíz: la regla [0015] (.toolbar > .chip-row--filters) ponía
+   la fila en una sola línea con scroll horizontal + fade (flex-wrap:
+   nowrap, overflow-x: auto, mask-image). Era un apaño para un síntoma
+   cuya causa raíz real (el documento ensanchado a 504 px por
+   .meta-line, que exprimía la fila) se arregló después en la [0038]:
+   con el documento a 390 px exactos, el scroll+fade sigue dejando el
+   chip «Cena» a medias fuera de pantalla y el degradado no se lee
+   como invitación a desplazar, así que la fila sigue pareciendo rota.
+   Arreglo: se anula el apaño [0015] y la fila vuelve a envolver, como
+   ya declaran .chip-row y .toolbar > [role="group"]: a 390 px los 6
+   chips caben en dos líneas visibles sin desplazar; en escritorio
+   siguen en una sola fila. La tira de días del Calendario (.day-strip)
+   sigue siendo desplazable por diseño y no se toca. */
+.toolbar > .chip-row--filters {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+  padding: 0;
+}
+
+/* --- D5: hueco grande en «Mercadona Aceites» — NO reproducido ---
+   Medido con Playwright sobre la base d1aef330 a 1920 px y 390 px: la
+   tarjeta de Aceites es geométricamente idéntica a sus hermanas de un
+   solo producto (Chocolate: misma altura 186 px en escritorio y
+   224 px en móvil, misma fila, mismo hueco de 16 px entre tarjetas y
+   mismo padding inferior de 17–21 px). El blanco que se ve dentro es
+   el padding compartido por todas las tarjetas de grupo
+   (.section-card 20/16 px + .cart-row 14 px), no un defecto propio de
+   Aceites. No se toca nada: arreglarlo a ciegas sería cambiar el
+   padding de todas las tarjetas. Si se quiere una lista más compacta
+   en general, es una decisión de diseño aparte. */

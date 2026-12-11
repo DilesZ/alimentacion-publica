@@ -155,3 +155,16 @@ export function recipeMatchesSearch(
   if (!searchValue) return true;
   return recipeSearchHaystack(recipe, foodMap).includes(searchValue);
 }
+
+// [P1] Etiqueta de recuento del héroe de Recetas: sin filtros, el total
+// («118 recetas disponibles»); con filtros activos, cuántas quedan de
+// cuántas («52 de 118 recetas»). Antes el héroe usaba siempre el total
+// y no se actualizaba al filtrar (comprobación visual de la app pública
+// 2026-12-10: con «vegana» seguía diciendo 118 mientras la línea de
+// debajo ya decía «Todas las recetas (52)»). Cuando no hay filtros, el
+// filtrado es el total, así que no hace falta pasar si hay filtros.
+export function formatRecipeCountLabel(filteredCount: number, totalCount: number): string {
+  return filteredCount === totalCount
+    ? `${totalCount} recetas disponibles`
+    : `${filteredCount} de ${totalCount} recetas`;
+}

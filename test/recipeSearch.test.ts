@@ -23,6 +23,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { foodMap, recipes } from "../src/data/catalog";
 import {
+  formatRecipeCountLabel,
   normalizeSearchText,
   recipeMatchesSearch,
   tagSearchForms
@@ -209,5 +210,23 @@ describe("recipeMatchesSearch: huecos de la [0047-L1]", () => {
     assert.equal(search("sardinas").length, 0);
     assert.equal(search("atún").length, 0);
     assert.equal(search("").length, 118);
+  });
+});
+
+describe("formatRecipeCountLabel [P1-D4]", () => {
+  // El héroe de Recetas usaba siempre el total («118 recetas
+  // disponibles») y no se actualizaba al filtrar (comprobación visual
+  // de la app pública 2026-12-10). Ahora refleja el filtrado.
+  it("sin filtros muestra el total", () => {
+    assert.equal(formatRecipeCountLabel(118, 118), "118 recetas disponibles");
+  });
+
+  it("con filtros muestra cuántas quedan de cuántas", () => {
+    assert.equal(formatRecipeCountLabel(52, 118), "52 de 118 recetas");
+    assert.equal(formatRecipeCountLabel(2, 118), "2 de 118 recetas");
+  });
+
+  it("con cero resultados muestra 0 de N", () => {
+    assert.equal(formatRecipeCountLabel(0, 118), "0 de 118 recetas");
   });
 });
