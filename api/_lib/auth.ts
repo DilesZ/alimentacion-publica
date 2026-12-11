@@ -76,9 +76,15 @@ export function createAuth(
     session: {
       expiresIn: 60 * 60 * 24 * 7,
       updateAge: 60 * 60 * 24,
+      // [P4.1] Sin caché de sesión en cookie: con maxAge de 5 min,
+      // get-session podía responder con la sesión cacheada unos
+      // minutos tras borrar la cuenta o cerrar sesión (verificado en
+      // vivo el 2026-12-11). Las lecturas de sesión son ocasionales
+      // (montaje del panel, migración y empuje cuando el hash cambia),
+      // así que consultar Neon cada vez no degrada nada apreciable y
+      // la revocación es inmediata.
       cookieCache: {
-        enabled: true,
-        maxAge: 5 * 60
+        enabled: false
       }
     },
     rateLimit: {

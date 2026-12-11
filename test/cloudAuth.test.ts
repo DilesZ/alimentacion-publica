@@ -31,6 +31,7 @@ import {
   type SyncMeta
 } from "../src/lib/cloudState";
 import { generateMonthlyPlan } from "../src/lib/generator";
+import { ONBOARDING_STORAGE_KEY, shouldShowOnboarding } from "../src/lib/onboarding";
 import type { PersonalProfile } from "../src/lib/personalization";
 
 const profile: PersonalProfile = {
@@ -439,6 +440,79 @@ test("caché local: escribir estado nube y limpiar solo claves del usuario", () 
   assert.equal(values.get("otra-app:clave"), "intacta");
   assert.equal(values.has("alimentacion:profile-v1"), false);
   assert.equal(values.has("alimentacion:plan-input-v1"), false);
+  // [P4.1] El marcador del onboarding sobrevive como «done» (sin datos
+  // personales): la puerta no se reabre tapando el acceso.
+  assert.equal(values.get(ONBOARDING_STORAGE_KEY), '"done"');
+  assert.equal(shouldShowOnboarding(storage), false);
+});
+
+test("[P4.1] cerrar sesión o borrar la cuenta: sin datos y sin onboarding tapando el acceso", () => {
+  // Estado típico tras registrarse y migrar: plan, perfil, progreso y
+  // marcador «done». La limpieza (misma llamada al cerrar sesión y al
+  // borrar la cuenta) deja el navegador sin datos del usuario pero con
+  // la puerta cerrada: el formulario de acceso queda alcanzable.
+  const values = new Map<string, string>([
+    ["alimentacion:plan-input-v1", JSON.stringify({ people: 1 })],
+    ["alimentacion:plan-start-v1", '"2026-12-11"'],
+    ["alimentacion:profile-v1", JSON.stringify(profile)],
+    ["alimentacion:onboarding-progress-v1", JSON.stringify({ step: 1, form: { age: 40 } })],
+    ["alimentacion:cloud-sync-v1", JSON.stringify({ userId: "u1" })],
+    [ONBOARDING_STORAGE_KEY, '"done"']
+  ]);
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => void values.set(key, value),
+    removeItem: (key: string) => void values.delete(key)
+  };
+  clearUserCache(storage);
+  for (const key of [
+    "alimentacion:plan-input-v1",
+    "alimentacion:plan-start-v1",
+    "alimentacion:profile-v1",
+    "alimentacion:onboarding-progress-v1",
+    "alimentacion:cloud-sync-v1"
+  ]) {
+    assert.equal(values.has(key), false, `${key} debe borrarse (privacidad en dispositivo compartido)`);
+  }
+  assert.equal(shouldShowOnboarding(storage), false);
+
+  // Usuario con plan previo pero sin marcador (nunca pasó por el
+  // onboarding): al cerrar sesión tampoco debe aparecer.
+  const legacy = new Map<string, string>([["alimentacion:plan-input-v1", "{}"]]);
+  const legacyStorage = {
+    getItem: (key: string) => legacy.get(key) ?? null,
+    setItem: (key: string, value: string) => void legacy.set(key, value),
+    removeItem: (key: string) => void legacy.delete(key)
+  };
+  clearUserCache(legacyStorage);
+  assert.equal(shouldShowOnboarding(legacyStorage), false);
+});
+
+test("[P4.1] instalación limpia: el onboarding sigue apareciendo", () => {
+  const empty = { getItem: () => null };
+  assert.equal(shouldShowOnboarding(empty), true);
+  // Solo valores por defecto vacíos escritos al montar: sigue siendo nueva.
+  const defaults = new Map<string, string>([
+    ["alimentacion:eat-out-v1", "[]"],
+    ["alimentacion:calendar-overrides-v1", "{}"],
+    ["alimentacion:cart-v1", "{}"]
+  ]);
+  assert.equal(
+    shouldShowOnboarding({ getItem: (key: string) => defaults.get(key) ?? null }),
+    true
+  );
+});
+
+test("[P4.1] atajo de acceso en el onboarding y cookieCache desactivado", () => {
+  const onboarding = readFileSync("src/components/Onboarding.tsx", "utf8");
+  assert.match(onboarding, /¿Ya tienes cuenta\? Iniciar sesión/);
+  assert.match(onboarding, /location\.hash = "cuenta"/);
+
+  const panel = readFileSync("src/components/AccountPanel.tsx", "utf8");
+  assert.match(panel, /markOnboardingSeen\(window\.localStorage, "done"\)/);
+
+  const auth = readFileSync("api/_lib/auth.ts", "utf8");
+  assert.match(auth, /cookieCache:\s*\{\s*enabled: false\s*\}/);
 });
 
 test("plan por defecto sin personalizar: exactamente 2150 kcal", () => {

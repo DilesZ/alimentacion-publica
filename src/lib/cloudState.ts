@@ -76,6 +76,13 @@ export interface MigrateResponse extends CloudStateResponse {
 // Claves locales que forman la caché del usuario. Al cerrar sesión se
 // borran para que el perfil/plan de una cuenta no quede en un dispositivo
 // compartido. No se borran claves ajenas a la app.
+//
+// [P4.1] La clave del onboarding («alimentacion:onboarding-v1») NO está
+// en esta lista: su valor («done»/«skipped») no contiene ningún dato
+// personal y borrarla reabría la puerta del onboarding tras cerrar
+// sesión o borrar la cuenta, tapando el formulario de acceso (defecto
+// verificado en vivo el 2026-12-11). El progreso a mitad del onboarding
+// sí se borra: lleva respuestas personales (edad, peso, altura…).
 export const USER_CACHE_STORAGE_KEYS = [
   "alimentacion:plan-input-v1",
   "alimentacion:plan-start-v1",
@@ -87,7 +94,6 @@ export const USER_CACHE_STORAGE_KEYS = [
   "alimentacion:checked-v1",
   "alimentacion:meals-done-v1",
   "alimentacion:profile-v1",
-  "alimentacion:onboarding-v1",
   "alimentacion:onboarding-progress-v1",
   "alimentacion:cloud-sync-v1"
 ] as const;
@@ -157,7 +163,16 @@ export function getOrCreateDeviceId(storage: StorageLike): string {
   }
 }
 
-/** Borra solo la caché de datos de la cuenta en este navegador. */
+/**
+ * Borra solo la caché de datos de la cuenta en este navegador.
+ *
+ * [P4.1] Además deja marcado el onboarding como visto («done»): este
+ * navegador ya tuvo una cuenta (se está cerrando sesión o borrándola),
+ * no es una instalación limpia. Sin ese marcador, un usuario con plan
+ * previo pero sin marcador (nunca pasó por el onboarding) quedaría
+ * ante el onboarding tras cerrar sesión, sin acceso directo al
+ * formulario. El marcador no guarda identidad ni plan: solo «done».
+ */
 export function clearUserCache(storage: StorageLike): void {
   for (const key of USER_CACHE_STORAGE_KEYS) {
     try {
@@ -165,6 +180,12 @@ export function clearUserCache(storage: StorageLike): void {
     } catch {
       // Mejor esfuerzo: cerrar sesión no debe fallar por una clave.
     }
+  }
+  try {
+    storage.setItem("alimentacion:onboarding-v1", JSON.stringify("done"));
+  } catch {
+    // Sin almacenamiento el onboarding podría reaparecer; molesto pero
+    // no rompe nada (se puede saltar y el atajo de acceso sigue ahí).
   }
 }
 

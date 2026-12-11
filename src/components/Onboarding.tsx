@@ -26,6 +26,9 @@
 //   a aparecer (se guarda «skipped», igual que «done» al terminar).
 // - Sin cuentas, sin obligar: saltar es una opción visible, no un
 //   callejón sin salida.
+// - [P4.1] Quien ya tiene cuenta tiene atajo visible («¿Ya tienes
+//   cuenta? Iniciar sesión») que salta la puerta y aterriza en el
+//   formulario de «Tu cuenta»: el onboarding nunca tapa el acceso.
 // - El paso y las respuestas sobreviven a una recarga: se restauran
 //   del progreso guardado y se persisten en cada cambio.
 // - Los números sin rellenar son "" (cadena vacía): la UI no inventa
@@ -194,6 +197,19 @@ export function Onboarding({
     }
     clearOnboardingProgress(window.localStorage);
     onDone();
+  };
+
+  // [P4.1] Atajo para quien ya tiene cuenta (dispositivo nuevo, sesión
+  // caducada o caché limpia): el onboarding no debe tapar el acceso.
+  // Equivale a saltar, pero aterriza en «Tu cuenta» con el formulario
+  // de acceso; al entrar, el plan se hidrata desde la nube igual que
+  // siempre (la nube manda sobre el plan local por defecto).
+  const goToSignIn = () => {
+    skip();
+    window.location.hash = "cuenta";
+    window.setTimeout(() => {
+      document.getElementById("cuenta")?.scrollIntoView({ behavior: "smooth" });
+    }, 60);
   };
 
   if (generating) {
@@ -502,6 +518,11 @@ export function Onboarding({
           <button className="btn btn--ghost" type="button" onClick={skip}>
             {mode === "edit" ? "Cancelar" : "Saltar"}
           </button>
+          {mode === "first" ? (
+            <button className="btn btn--ghost" type="button" onClick={goToSignIn}>
+              ¿Ya tienes cuenta? Iniciar sesión
+            </button>
+          ) : null}
         </div>
       </section>
     </div>

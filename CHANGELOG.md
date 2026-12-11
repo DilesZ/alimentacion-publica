@@ -14,6 +14,33 @@ Historial secuencial del proyecto para reanudar el trabajo sin depender del cont
 
 Cada entrada se numera de forma secuencial, incluye timestamp, contexto previo, cambios realizados, razon tecnica, impacto y estado resultante. Cuando el detalle completo es demasiado extenso, este archivo resume y delega el desglose exhaustivo a `docs/registro-continuidad.md`.
 
+## [P4.1] 2026-12-11 - El onboarding no tapa el acceso a la cuenta (pendiente de aprobación de subida)
+
+### Contexto previo
+
+La P4 quedó en main (`e2c2f851`) y en vivo con el login email+contraseña funcionando contra Neon (registro, migración del plan local y acceso verificados el 2026-12-11). La verificación en vivo encontró un defecto real: tras cerrar sesión (y también tras borrar la cuenta), la sección «Tu cuenta» no volvía a mostrar el formulario; aparecía el onboarding «Cuéntanos sobre ti» y al recargar en `/#cuenta` seguía el onboarding sin acceso visible al formulario. Matiz asociado: con el `cookieCache` de Better Auth a 5 minutos, `get-session` podía responder con la sesión cacheada unos minutos tras borrar la cuenta.
+
+### Causa raíz
+
+`clearUserCache` (`src/lib/cloudState.ts`), que se ejecuta al cerrar sesión y al borrar la cuenta, borraba también `alimentacion:onboarding-v1` («done») junto al plan (`plan-input-v1`), el perfil y el progreso. Sin marcador, sin plan y sin progreso, `shouldShowOnboarding` interpreta el navegador como instalación limpia y `OnboardingGate` renderiza el onboarding en lugar de las rutas (incluido el panel «Tu cuenta» del pie), tapando el formulario de acceso.
+
+### Cambios
+
+- **Cliente** (`src/lib/cloudState.ts`, `src/components/AccountPanel.tsx`, `src/components/Onboarding.tsx`): la limpieza de caché sigue borrando plan, perfil, progreso del onboarding y resto de datos de la cuenta (privacidad en dispositivo compartido intacta), pero el marcador del onboarding ya no se borra: queda en «done» (no guarda identidad ni plan, solo que este navegador ya tuvo una cuenta). Al detectar sesión, el panel también marca el onboarding como visto, así que ni cerrar sesión, ni borrar la cuenta, ni que la sesión caduque reabren la puerta. Además, el onboarding gana un atajo visible «¿Ya tienes cuenta? Iniciar sesión» que salta la puerta y aterriza en el formulario de «Tu cuenta» (dispositivo nuevo o caché limpia), donde al entrar el plan se hidrata desde la nube igual que siempre.
+- **Servidor** (`api/_lib/auth.ts`): `cookieCache` desactivado. Las lecturas de sesión son ocasionales (montaje del panel, migración y empuje cuando el hash cambia), así que consultar Neon cada vez no degrada nada apreciable y la revocación al cerrar sesión o borrar la cuenta es inmediata, sin ventana de sesión cacheada.
+- **Docs**: entrada P4.1 en README, CHANGELOG, `docs/registro-continuidad.md` y `docs/tecnica.md` con causa raíz y corrección.
+
+### Medido
+
+- Tests 392/392 en verde (389 de la base + 3 nuevos: cerrar sesión/borrar la cuenta deja el navegador sin datos de la cuenta y sin onboarding tapando el acceso, incluido el usuario con plan previo sin marcador; instalación limpia sigue viendo onboarding; atajo de acceso en el onboarding, marcador al detectar sesión y `cookieCache` desactivado).
+- Build OK con typecheck de API.
+- Verificación visual local (build + `vite preview`, escritorio 1920 y móvil 390, capturas en `capturas-p41/` del directorio de trabajo): 40/40 en verde — onboarding con atajo en instalación limpia, atajo al formulario, entrar con migración y plan intacto (2129/2150), cerrar sesión sin onboarding y con formulario directo (también al recargar en `/#cuenta`), sin perfil ni plan de la cuenta en localStorage, y lo mismo tras borrar la cuenta; sin desbordamiento horizontal.
+- El plan por defecto sigue en exactamente 2150 kcal y sin sesión la app sigue en modo local.
+
+### Pendiente tras la aprobación de subida
+
+Subir en un solo envío agrupado y verificar en vivo el flujo cerrar sesión → formulario y borrar cuenta → formulario. Quien ya quedó ante el onboarding por el defecto puede usar el atajo «¿Ya tienes cuenta? Iniciar sesión» o «Saltar».
+
 ## [P4] 2026-12-11 - Login sencillo con email y contraseña, sin Google (pendiente de aprobación de subida)
 
 ### Contexto previo

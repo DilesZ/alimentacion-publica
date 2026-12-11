@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePlanner } from "../app/PlannerProvider";
 import { clearUserCache } from "../lib/cloudState";
+import { markOnboardingSeen } from "../lib/onboarding";
 import {
   buildCloudState,
   deleteAccount,
@@ -43,6 +44,11 @@ export function AccountPanel() {
       .catch(() => null)
       .then((sessionUser) => {
         if (cancelled) return;
+        // [P4.1] Con sesión en este navegador, el onboarding ya no
+        // tiene nada que preguntar: se marca visto para que ni al
+        // cerrar sesión, ni al borrar la cuenta, ni si la sesión
+        // caduca, la puerta tape el formulario de acceso.
+        if (sessionUser) markOnboardingSeen(window.localStorage, "done");
         setUser(sessionUser);
         setIsPending(false);
       });

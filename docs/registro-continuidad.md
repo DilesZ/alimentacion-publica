@@ -138,6 +138,72 @@ La [0032] quedó en main (head `b49cde26`, UN solo envío grande por espejo) y e
 - Tipo de cambio: edicion
 - Detalle tecnico: entrada [0033] en los 5 docs con la causa raíz; la técnica anota la corrección en los párrafos A1 (anillo) y A8 (pastilla del hero); el manual aclara que el texto del anillo cabe con margen y que la pastilla separa la fecha de la etiqueta; el README actualiza la línea de validación a 235 tests.
 
+## [P4.1] 2026-12-11 - fix: el onboarding no tapa el acceso a la cuenta tras cerrar sesión o borrarla (pendiente de aprobación de subida)
+
+#### Contexto previo
+
+Base main HEAD `e2c2f851` (tras la P4). El login email+contraseña ya funciona en producción contra Neon: registro con sesión inmediata, migración del plan local («Tu plan local se ha guardado en tu cuenta», plan intacto 2129/2150 y 198 €), error genérico con contraseña incorrecta, acceso correcto y borrado con cascada, verificados en vivo el 2026-12-11 con cuenta de prueba desechable. La misma verificación encontró el defecto: tras cerrar sesión, y también tras borrar la cuenta, aparecía el onboarding «Cuéntanos sobre ti» (paso 1 de 3) en lugar del formulario de «Tu cuenta», y al recargar en `/#cuenta` seguía el onboarding sin acceso visible al formulario. Matiz: con `cookieCache` a 5 minutos, `get-session` podía responder con la sesión cacheada unos minutos tras borrar la cuenta (datos borrados y sin acceso real, pero respuesta engañosa).
+
+#### Causa raíz
+
+`clearUserCache` (`src/lib/cloudState.ts`), llamada al cerrar sesión y al borrar la cuenta en `AccountPanel`, borraba todas las claves de `USER_CACHE_STORAGE_KEYS`, incluida `alimentacion:onboarding-v1` («done»), junto al plan (`plan-input-v1`), el perfil (`profile-v1`) y el progreso (`onboarding-progress-v1`). Sin marcador, sin plan y sin progreso, `shouldShowOnboarding` (`src/lib/onboarding.ts`) devuelve verdadero —es indistinguible de una instalación limpia— y `OnboardingGate` (`src/components/Onboarding.tsx`, envolviendo las rutas en `App.tsx`) renderiza el onboarding en lugar de las rutas, incluido el panel «Tu cuenta» del pie (`MainLayout`). El formulario quedaba tapado hasta completar o saltar el onboarding.
+
+#### Cambios realizados
+
+- Archivo: `src/lib/cloudState.ts`
+- Tipo de cambio: edicion
+- Detalle tecnico: `alimentacion:onboarding-v1` sale de `USER_CACHE_STORAGE_KEYS` y `clearUserCache` deja el marcador en «done» tras borrar el resto. Se siguen borrando plan, perfil, progreso del onboarding (lleva respuestas personales: edad, peso, altura), carrito, cambios, días libres, tachados, comidas hechas, semanas y meta de sincronización: la privacidad en dispositivo compartido queda intacta y el plan del anterior usuario no queda visible (se vuelve al plan por defecto). El marcador superviviente no guarda identidad ni plan, solo «done». Dejarlo puesto en la propia limpieza (y no solo conservarlo) cubre también al usuario con plan previo pero sin marcador, que nunca pasó por el onboarding.
+- Archivo: `src/components/AccountPanel.tsx`
+- Tipo de cambio: edicion
+- Detalle tecnico: al detectar sesión en el montaje se marca el onboarding como visto (`markOnboardingSeen(..., "done")`). Así, ni cerrar sesión, ni borrar la cuenta, ni que la sesión caduque (con la caché local intacta la puerta ya no se abría por el plan; con el marcador tampoco si las claves de plan desaparecen por otro camino) reabren la puerta.
+- Archivo: `src/components/Onboarding.tsx`
+- Tipo de cambio: edicion
+- Detalle tecnico: atajo visible «¿Ya tienes cuenta? Iniciar sesión» en la barra de acciones del onboarding de primera visita (no en modo edición). Equivale a «Saltar» (marca «skipped», borra el progreso) pero aterriza en `/#cuenta` con desplazamiento al panel: quien ya tiene cuenta en un dispositivo nuevo o con la caché limpia llega al formulario sin rehacer el onboarding, y al entrar el plan se hidrata desde la nube igual que siempre (la nube manda sobre el plan local por defecto). También rescata a quien ya quedó ante el onboarding por este defecto.
+- Archivo: `api/_lib/auth.ts`
+- Tipo de cambio: edicion
+- Detalle tecnico: `session.cookieCache.enabled` pasa a `false` (antes `true` con `maxAge` de 5 minutos). Las lecturas de sesión son ocasionales (montaje del panel, sonda previa al acceso, migración y empuje solo cuando el hash cambia; las rutas de datos validan sesión por llamada, también ocasionales), así que consultar Neon cada vez no degrada el rendimiento de forma apreciable en este uso y la revocación al cerrar sesión o borrar la cuenta es inmediata, sin ventana de sesión cacheada.
+- Archivo: `test/cloudAuth.test.ts`
+- Tipo de cambio: edicion
+- Detalle tecnico: 3 tests nuevos y el de caché actualizado: cerrar sesión/borrar la cuenta (misma `clearUserCache`) deja el navegador sin perfil, plan, progreso ni meta de sincronización y con `shouldShowOnboarding` en falso, incluido el usuario legado con plan sin marcador; instalación limpia (sin claves o solo valores por defecto vacíos) sigue viendo onboarding; atajo de acceso en el onboarding, marcador al detectar sesión y `cookieCache` desactivado.
+- Archivos: `README.md`, `CHANGELOG.md`, `docs/registro-continuidad.md`, `docs/tecnica.md`
+- Tipo de cambio: edicion
+- Detalle tecnico: entrada P4.1 con causa raíz, arreglo y decisión de `cookieCache`; README actualiza la validación a 392 tests.
+
+#### Razones del cambio
+
+- Un usuario que cierra sesión o cuya sesión caduca debe poder volver a entrar sin rehacer ni saltar el onboarding; tapar el formulario rompe el flujo básico de la cuenta recién estrenada.
+- La privacidad en dispositivo compartido no se negocia: el plan y el perfil del anterior usuario deben seguir borrándose al cerrar sesión. El marcador «done» no es un dato personal y es lo mínimo que distingue «este navegador ya tuvo cuenta» de «instalación limpia».
+- La sesión cacheada tras borrar la cuenta es una respuesta engañosa (parece que sigues dentro); con lecturas tan ocasionales, la caché no aporta nada que compense.
+
+#### Problemas resueltos
+
+- Onboarding tapando el formulario tras cerrar sesión y tras borrar la cuenta, también al recargar en `/#cuenta`.
+- Sin atajo de acceso para quien ya tiene cuenta en un dispositivo nuevo o con la caché limpia.
+- `get-session` con sesión cacheada hasta 5 minutos tras borrar la cuenta o cerrar sesión.
+
+#### Decisiones tecnicas tomadas
+
+- Marcador persistente que sobrevive a la limpieza (y se deja puesto en la propia limpieza) frente a no borrar `plan-input` (rompería la privacidad en dispositivo compartido) o renderizar el acceso fuera de la puerta (más superficie: el panel vive en el layout de las rutas). Se complementa con el atajo en el onboarding para el caso de dispositivo nuevo, que el marcador no puede cubrir.
+- `cookieCache` desactivado en vez de reducir `maxAge`: cualquier ventana cacheada mantiene la respuesta engañosa tras revocar, y el coste de consultar Neon en lecturas ocasionales es despreciable en este uso.
+- Sin cambios de esquema, de flujo de login ni de sincronización: al volver a entrar, la migración/hidratación sigue igual (la nube manda si ya migró).
+
+#### Dependencias anadidas o eliminadas
+
+- Ninguna.
+
+#### Configuraciones alteradas
+
+- Ninguna en Vercel ni Neon. Solo código y docs.
+
+#### Proximos pasos pendientes
+
+- Aprobación de subida de la P4.1 en un solo envío agrupado y verificación en vivo de cerrar sesión → formulario y borrar cuenta → formulario.
+- Nombre final y alcance v1 sobre perder peso, como ya estaba pendiente.
+
+#### Estado del proyecto
+
+- Pieza preparada en local sobre `e2c2f851`: tests 392/392, build OK con typecheck de API y visual local 40/40 en escritorio 1920 y móvil 390 (onboarding con atajo en instalación limpia, atajo al formulario, entrar con migración y plan intacto, cerrar sesión sin onboarding con formulario directo también al recargar en `/#cuenta`, sin datos de la cuenta en localStorage, y lo mismo tras borrar la cuenta). El plan por defecto sigue en exactamente 2150 kcal y sin sesión la app sigue en modo local.
+
 ## [P4] 2026-12-11 - Login sencillo con email y contraseña, sin Google (pendiente de aprobación de subida)
 
 #### Contexto previo
