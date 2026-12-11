@@ -1,12 +1,12 @@
 // Medida de cobertura del generador con objetivos personalizados.
 //
 // Genera el plan real de 30 días (gancho customDailyTarget) para los 6
-// perfiles de ejemplo y fija con aserciones holgadas lo medido el
-// 2026-12-10 (ver plan/onboarding-publico.md, tabla de perfiles):
-// los 2 perfiles dentro del rango del generador cumplen 30/30 días
-// ±5 %; los 3 por debajo de 1900 kcal NO cumplen (acantilado del
-// catálogo: el día más ligero ronda 1645 kcal); el de 3330 cumple
-// parcial (25/30) y se pasa de presupuesto. Si el catálogo o el
+// perfiles de ejemplo y fija con aserciones holgadas lo medido.
+// [P6] Con las recetas ligeras, los 3 perfiles por debajo de 1900
+// kcal que antes NO cumplían (1370 → 0/30, 1630 → 3/30, 1680 → 8/30)
+// ahora cumplen 30/30 días ±5 % con media ~100 %; el suelo del
+// rango útil baja de 1900 a 1400 kcal. El de 3330 sigue cumpliendo
+// parcial (25/30) y pasándose de presupuesto. Si el catálogo o el
 // generador cambian, estos tests son los primeros que deben moverse:
 // un perfil que pase a cumplir (o a fallar) indica un cambio real de
 // cobertura, no un error de redondeo. El test tarda ~1 min (la
@@ -46,10 +46,10 @@ const PROFILES: Measured[] = [
     name: "Mujer 32, perder",
     profile: { age: 32, sex: "mujer", weightKg: 62, heightCm: 165, activity: "ligero", goal: "perder", people: 1, monthlyBudgetEur: 250, store: "mercadona", diet: "omnivora", allergies: [] },
     calories: 1370, // 1829 − 25 % (tope de déficit), no −500
-    minDaysInBand: 0,
-    maxDaysInBand: 5,
-    minMeanPct: 130,
-    maxMeanPct: 145
+    minDaysInBand: 30,
+    maxDaysInBand: 30,
+    minMeanPct: 99,
+    maxMeanPct: 101
   },
   {
     name: "Mujer 45, mantener",
@@ -73,19 +73,19 @@ const PROFILES: Measured[] = [
     name: "Hombre 55, perder",
     profile: { age: 55, sex: "hombre", weightKg: 95, heightCm: 175, activity: "sedentario", goal: "perder", people: 1, monthlyBudgetEur: 250, store: "mercadona", diet: "omnivora", allergies: [] },
     calories: 1630,
-    minDaysInBand: 0,
-    maxDaysInBand: 5,
-    minMeanPct: 110,
-    maxMeanPct: 120
+    minDaysInBand: 30,
+    maxDaysInBand: 30,
+    minMeanPct: 99,
+    maxMeanPct: 101
   },
   {
     name: "Mujer 60, mantener",
     profile: { age: 60, sex: "mujer", weightKg: 68, heightCm: 160, activity: "ligero", goal: "mantener", people: 1, monthlyBudgetEur: 250, store: "mercadona", diet: "omnivora", allergies: [] },
     calories: 1680,
-    minDaysInBand: 5,
-    maxDaysInBand: 10,
-    minMeanPct: 108,
-    maxMeanPct: 117
+    minDaysInBand: 30,
+    maxDaysInBand: 30,
+    minMeanPct: 99,
+    maxMeanPct: 101
   }
 ];
 

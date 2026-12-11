@@ -10,6 +10,7 @@ import {
   FoodItem,
   GeneratorInput,
   LifestyleMode,
+  LIGHT_RECIPES_MAX_TARGET_KCAL,
   MealPlanEntry,
   MealType,
   MonthlyPlan,
@@ -223,8 +224,26 @@ export const sortRecipesByLifestyle = (
     .map((entry) => entry.recipe);
 };
 
+// [P6] ¿Objetivo personalizado bajo? Solo entonces entran las
+// recetas ligeras (Recipe.light) en el pool. Sin objetivo
+// personalizado (los 4 modos fijos) nunca: el plan por defecto y los
+// 16 modos/variantes medidos no se mueven ni una receta.
+export const isLowCalorieTarget = (input: GeneratorInput): boolean =>
+  (input.customDailyTarget?.calories ?? Number.POSITIVE_INFINITY) < LIGHT_RECIPES_MAX_TARGET_KCAL;
+
+// [P6] Techos de kcal por franja en objetivo bajo (ver
+// getAllowedRecipesByMeal).
+const LOW_TARGET_MEAL_KCAL_CAPS: Record<MealType, number> = {
+  desayuno: 250,
+  media_manana: 320,
+  comida: 580,
+  merienda: 440,
+  cena: 580
+};
+
 export const getAllowedRecipesByMeal = (input: GeneratorInput): Record<MealType, Recipe[]> => {
   const mode = input.lifestyle ?? "pasivo";
+  const lowTarget = isLowCalorieTarget(input);
   // [0039] Recetas dirigidas a unos modos (campo `lifestyles`): solo se
   // sirven en esos modos. Las densas ("alta-energia") solo existen para
   // activo y muy_activo, así que el plan de Pasivo y el de Poco activo
@@ -235,7 +254,19 @@ export const getAllowedRecipesByMeal = (input: GeneratorInput): Record<MealType,
     (recipe) =>
       isRecipeAllowed(recipe, input) &&
       isRecipePlanCompliant(recipe) &&
-      (!recipe.lifestyles || recipe.lifestyles.includes(mode))
+      (!recipe.lifestyles || recipe.lifestyles.includes(mode)) &&
+      // [P6] Puerta de las ligeras, espejo de la de las densas.
+      (!recipe.light || lowTarget) &&
+      // [P6] En objetivo bajo, techo de kcal por franja: una receta
+      // de 700 kcal nunca cabe en un día de 1300-1900 sin romper las
+      // demás franjas, y dejarla en el pool solo multiplica las
+      // combinaciones que evalúa la elección conjunta (la generación
+      // a 1300 pasaba de ~1 s a ~11 s en esta VM). Los techos quedan
+      // por encima del presupuesto de franja a 1900 kcal, así que a
+      // 1800-1900 el pool útil no pierde nada que el optimizador
+      // eligiera.
+      (!lowTarget ||
+        ingredientsToNutrients(recipe.ingredients).calories <= LOW_TARGET_MEAL_KCAL_CAPS[recipe.mealType])
   );
   const groups = mealOrder.reduce(
     (accumulator, mealType) => {
@@ -491,17 +522,33 @@ const FRANJA_DEVIATION_WEIGHT = 0.5;
 const COST_SCORE_WEIGHT = 100;
 const COST_TIEBREAK_KCAL = 15;
 
+// [P6] Descuento de puntuación por gramo de proteína en objetivo
+// bajo (< 1900 kcal personalizadas). 3 kcal-equivalentes por gramo:
+// un día de ~100 g de proteína descuenta ~300, suficiente para
+// preferir la receta proteica entre las que ajustan igual en kcal,
+// sin aplastar el término de distancia al objetivo.
+const LOW_TARGET_PROTEIN_BONUS = 3;
+
+// [P6] Penalización por repetición en objetivo bajo: 20 en vez de 50
+// (y topada en 3 usos, ver buildDayPlan). Con 50, la variedad pesaba
+// más que la distancia al objetivo y la media a 1300 kcal quedaba un
+// 10 % por encima; el pool ligero útil es pequeño y repetir es
+// preferible a pasarse de kcal en déficit.
+const LOW_TARGET_USAGE_PENALTY_KCAL = 20;
+
 const buildDayPlan = (
   dayNumber: number,
   availableRecipes: Record<MealType, Recipe[]>,
   input: GeneratorInput,
   dayTargetCaloriesPerPerson: number,
   kcalByRecipeId: Map<string, number>,
+  proteinByRecipeId: Map<string, number>,
   usageByMeal: Record<MealType, Map<string, number>>,
   boosterReserveKcalPerPerson: number,
   boosterTargetMeal: MealType,
   fixedMeals: EatOutDay[]
 ): DayPlan => {
+  const lowTarget = isLowCalorieTarget(input);
   // Franjas fijas (comer fuera, [0024]) y libres. [0025] SELECCIÓN
   // SOMBRA: la elección conjunta se hace sobre las 5 franjas, incluida
   // la fija, con una receta "sombra" para esa franja que luego se
@@ -579,16 +626,44 @@ const buildDayPlan = (
   }
   const scoredLists: ScoredRecipe[][] = selectionLists.map((list, index) => {
     const budget = mealBudgets.get(mealOrder[index]) ?? 0;
+    // [P6] Máximo de proteína de la franja: el sesgo proteico se
+    // expresa como penalización por alejarse de ese máximo (ver
+    // abajo), no como descuento, para que todos los términos de la
+    // puntuación parcial sigan siendo >= 0 y la poda exacta
+    // (branch-and-bound) siga siendo válida y rápida.
+    const maxProtein = lowTarget
+      ? Math.max(0, ...list.map((recipe) => proteinByRecipeId.get(recipe.id) ?? 0))
+      : 0;
     return list.map((recipe) => {
       const kcal = kcalByRecipeId.get(recipe.id) ?? 0;
       const uses = usageByMeal[mealOrder[index]].get(recipe.id) ?? 0;
-      const cappedUses = list.length < 8 ? Math.min(uses, 3) : uses;
+      // [P6] En objetivo bajo la penalización por uso se topa en 3
+      // para todas las franjas: sin tope, repetir las recetas ligeras
+      // (las únicas que caben) acumulaba cientos de kcal de
+      // penalización y el optimizador prefería recetas pesadas sin
+      // usar (media de 1890 kcal con objetivo de 1500). Es la misma
+      // lógica del tope para franjas con menos de 8 recetas: el pool
+      // útil es pequeño aunque la lista sea larga.
+      const cappedUses = list.length < 8 || lowTarget ? Math.min(uses, 3) : uses;
       return {
         recipe,
         kcal,
         cost: recipe.budget.costPerServing,
         partial:
-          FRANJA_DEVIATION_WEIGHT * Math.abs(kcal - budget) + USAGE_PENALTY_KCAL * cappedUses
+          FRANJA_DEVIATION_WEIGHT * Math.abs(kcal - budget) +
+          (lowTarget ? LOW_TARGET_USAGE_PENALTY_KCAL : USAGE_PENALTY_KCAL) * cappedUses +
+          // [P6] Sesgo proteico en déficit: cada gramo de proteína
+          // por debajo del máximo de la franja penaliza
+          // LOW_TARGET_PROTEIN_BONUS (equivalente a descontar por
+          // gramo, salvo una constante por combinación). En déficit
+          // la proteína objetivo es 1,6 g/kg y el catálogo base da
+          // ~92 g/día sea cual sea el objetivo; sin sesgo, el
+          // optimizador elige por kcal y coste y la proteína cae al
+          // bajar el objetivo. Solo en objetivo bajo: el resto de
+          // planes no se mueve.
+          (lowTarget
+            ? LOW_TARGET_PROTEIN_BONUS * (maxProtein - (proteinByRecipeId.get(recipe.id) ?? 0))
+            : 0)
       };
     });
   });
@@ -1265,9 +1340,12 @@ export const generateMonthlyPlan = (input: GeneratorInput, eatOuts: EatOutDay[] 
   // Kcal por ración (servings: 1) de cada receta permitida, calculadas una
   // sola vez por generación para la selección por presupuesto [0021].
   const kcalByRecipeId = new Map<string, number>();
+  const proteinByRecipeId = new Map<string, number>();
   for (const mealType of mealOrder) {
     for (const recipe of availableRecipes[mealType]) {
-      kcalByRecipeId.set(recipe.id, ingredientsToNutrients(recipe.ingredients).calories);
+      const nutrients = ingredientsToNutrients(recipe.ingredients);
+      kcalByRecipeId.set(recipe.id, nutrients.calories);
+      proteinByRecipeId.set(recipe.id, nutrients.protein);
     }
   }
 
@@ -1307,8 +1385,16 @@ export const generateMonthlyPlan = (input: GeneratorInput, eatOuts: EatOutDay[] 
     for (let dayNumber = 1; dayNumber <= input.days; dayNumber++) {
       const remainingDays = input.days - dayNumber + 1;
       let dayTarget = remainingKcalPerPerson / remainingDays;
-      if (dayTarget < EAT_OUT_REBALANCE_FLOOR_KCAL) {
-        dayTarget = EAT_OUT_REBALANCE_FLOOR_KCAL;
+      // [P6] Suelo efectivo: 1500, o el propio objetivo si es menor.
+      // Con el suelo fijo en 1500, un objetivo personalizado de 1370
+      // apuntaba a 1500 cada día (media real 1890 con el catálogo
+      // base): el suelo pensado para no compensar en exceso un día
+      // libre se convertía en el objetivo. Con suelo = objetivo, el
+      // exceso de un día libre no se compensa bajando de él y el mes
+      // queda por encima, como ya pasaba al tocar el suelo de 1500.
+      const rebalanceFloor = Math.min(EAT_OUT_REBALANCE_FLOOR_KCAL, perPersonTarget.calories);
+      if (dayTarget < rebalanceFloor) {
+        dayTarget = rebalanceFloor;
       }
       const fixedToday = eatOutsByDayForBuild.get(dayNumber) ?? [];
       const day = buildDayPlan(
@@ -1317,6 +1403,7 @@ export const generateMonthlyPlan = (input: GeneratorInput, eatOuts: EatOutDay[] 
         input,
         dayTarget,
         kcalByRecipeId,
+        proteinByRecipeId,
         usageByMeal,
         boosterReserveKcalPerPerson,
         boosterTargetMealForDay(fixedToday),

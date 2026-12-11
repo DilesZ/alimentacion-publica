@@ -71,7 +71,10 @@ export const EAT_OUT_MAX_KCAL = 2500;
 // Suelo del reequilibrio [0024]: el objetivo diario reequilibrado no baja
 // de 1500 kcal/persona/día. Si el suelo impide compensar del todo el
 // exceso de los días libres, el mes queda por encima del objetivo y la UI
-// lo muestra ("te pasas X kcal en el mes").
+// lo muestra ("te pasas X kcal en el mes"). [P6] Con un objetivo
+// personalizado por debajo de 1500, el suelo efectivo es el propio
+// objetivo (ver generateMonthlyPlan): si no, un plan de 1370 kcal
+// apuntaría a 1500 cada día y nunca cumpliría su objetivo.
 export const EAT_OUT_REBALANCE_FLOOR_KCAL = 1500;
 
 export const EAT_OUT_STORAGE_KEY = "alimentacion:eat-out-v1";
@@ -175,7 +178,19 @@ export interface Recipe {
   // muy_activo: son las que permiten llegar a 2690/3070 kcal sin tocar
   // el plan de Pasivo (que no debe moverse) ni el de Poco activo.
   lifestyles?: LifestyleMode[];
+  // [P6] Receta ligera ("baja-energia"): solo entra en el plan cuando
+  // el objetivo personalizado es bajo (< 1900 kcal, ver
+  // LIGHT_RECIPES_MAX_TARGET_KCAL). Es el espejo de las densas
+  // [0039]: sin esta puerta, las ligeras entrarían en el pool de
+  // Pasivo y moverían el plan por defecto, que no debe moverse.
+  light?: boolean;
 }
+
+// [P6] Umbral de objetivo personalizado por debajo del cual el
+// generador sirve también las recetas ligeras (Recipe.light). Es el
+// antiguo suelo del rango útil (1900 kcal): a partir de ahí el
+// catálogo base ya cubría 30/30 días y el plan no debe cambiar.
+export const LIGHT_RECIPES_MAX_TARGET_KCAL = 1900;
 
 export interface Restrictions {
   vegetarian: boolean;

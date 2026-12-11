@@ -563,7 +563,10 @@ const recipe = (
   steps: string[],
   cuisine = "mediterranea",
   // [0039] Modos a los que va dirigida la receta (ver Recipe.lifestyles).
-  lifestyles?: LifestyleMode[]
+  lifestyles?: LifestyleMode[],
+  // [P6] Receta ligera (ver Recipe.light): solo para objetivos
+  // personalizados bajos; el tag "baja-energia" va en tags.
+  light?: boolean
 ): Recipe => {
   const budget = buildBudgetInsight(ingredients, 1);
   const gallery = buildGallery(id, title, mealType, ingredients, steps);
@@ -583,7 +586,8 @@ const recipe = (
     gallery,
     video: buildVideoConfig(id, title, mealType, steps),
     budget,
-    ...(lifestyles ? { lifestyles } : {})
+    ...(lifestyles ? { lifestyles } : {}),
+    ...(light ? { light } : {})
   };
 };
 
@@ -2935,5 +2939,764 @@ export const recipes: Recipe[] = [
       "Saca de la airfryer.",
       "Sirve caliente."
     ]
+  ),
+  // [P6] RECETAS LIGERAS ("baja-energia", puerta Recipe.light):
+  // solo entran en el plan con objetivo personalizado bajo
+  // (< 1900 kcal), espejo de las densas [0039]. Sin ellas el día
+  // más ligero del catálogo base rondaba 1645 kcal con boosters
+  // y perder peso por debajo de 1900 no cumplía la banda ±5 %.
+  // Porciones realistas con volumen de verdura y densidad
+  // proteica alta (pollo, tofu, huevo, legumbres, jamón): en
+  // déficit la proteína objetivo es 1,6 g/kg. Solo alimentos
+  // existentes, todos con precio Mercadona de la P5 salvo la
+  // patata (insignia de sin verificar, como en el resto).
+  recipe(
+    "breakfast-tofu-verde",
+    "Tofu en molde en airfryer con espinacas y tomate",
+    "desayuno",
+    11,
+    ["vegano", "sin_gluten", "baja-energia"],
+    [["tofu", 80], ["spinach", 50], ["tomato", 100]],
+    [
+      "Precalienta la airfryer a 180 °C durante 3 minutos.",
+      "Pon el tofu desmenuzado en un molde apto para airfryer.",
+      "Añade las espinacas.",
+      "Añade el tomate en dados.",
+      "Cocina 8 minutos en la airfryer a 180 °C sin remover ni darle la vuelta.",
+      "Comprueba que cuaje antes de sacar de la airfryer.",
+      "Saca de la airfryer.",
+      "Sirve caliente."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "breakfast-huevo-leche",
+    "Huevo en molde en airfryer con tomate y vaso de leche",
+    "desayuno",
+    11,
+    ["vegetariano", "sin_gluten", "baja-energia"],
+    [["egg", 50], ["tomato", 50], ["milk", 150]],
+    [
+      "Precalienta la airfryer a 180 °C durante 3 minutos.",
+      "Pon el huevo batido en un molde apto para airfryer.",
+      "Añade el tomate en dados.",
+      "Cocina 8 minutos en la airfryer a 180 °C sin remover ni darle la vuelta.",
+      "Comprueba que cuaje antes de sacar de la airfryer.",
+      "Saca de la airfryer.",
+      "Sírvelo con un vaso de leche."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "breakfast-tostada-jamon",
+    "Tostada en airfryer con jamón y tomate",
+    "desayuno",
+    8,
+    ["baja-energia"],
+    [["whole_bread", 40], ["ham", 40], ["tomato", 50]],
+    [
+      "Precalienta la airfryer a 180 °C durante 3 minutos.",
+      "Monta la tostada con el jamón.",
+      "Ponla en la cesta de la airfryer.",
+      "Cocina 5 minutos en la airfryer a 180 °C sin darle la vuelta, para que no se caiga la cobertura.",
+      "Saca de la airfryer.",
+      "Sírvela con el tomate en rodajas."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "breakfast-tofu-soja-manzana",
+    "Tofu en airfryer con manzana asada y bebida de soja",
+    "desayuno",
+    13,
+    ["vegano", "sin_gluten", "baja-energia"],
+    [["tofu", 60], ["apple", 50], ["soy_milk", 150]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Corta el tofu en dados.",
+      "Corta la manzana en gajos.",
+      "Ponlos en la cesta de la airfryer sin amontonar.",
+      "Cocina 10 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sírvelo con un vaso de bebida de soja."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "breakfast-huevo-espinacas-champinones",
+    "Huevo en molde en airfryer con espinacas y champiñones",
+    "desayuno",
+    12,
+    ["vegetariano", "sin_gluten", "baja-energia"],
+    [["egg", 100], ["spinach", 100], ["uv_mushrooms", 100]],
+    [
+      "Precalienta la airfryer a 180 °C durante 3 minutos.",
+      "Pon el huevo batido en un molde apto para airfryer.",
+      "Añade las espinacas.",
+      "Añade los champiñones en láminas.",
+      "Cocina 9 minutos en la airfryer a 180 °C sin remover ni darle la vuelta.",
+      "Comprueba que cuaje antes de sacar de la airfryer.",
+      "Saca de la airfryer.",
+      "Sirve caliente."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "breakfast-manzana-leche",
+    "Manzana asada en airfryer con vaso de leche",
+    "desayuno",
+    11,
+    ["vegetariano", "sin_gluten", "baja-energia"],
+    [["apple", 100], ["milk", 200]],
+    [
+      "Precalienta la airfryer a 180 °C durante 3 minutos.",
+      "Corta la manzana en gajos.",
+      "Ponla en la cesta de la airfryer sin amontonar.",
+      "Cocina 8 minutos en la airfryer a 180 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sírvela con un vaso de leche."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "snack-huevo-manzana-leche",
+    "Huevo en molde en airfryer con manzana asada y leche",
+    "media_manana",
+    11,
+    ["vegetariano", "sin_gluten", "baja-energia"],
+    [["egg", 50], ["apple", 100], ["milk", 100]],
+    [
+      "Precalienta la airfryer a 180 °C durante 3 minutos.",
+      "Pon el huevo batido en un molde apto para airfryer.",
+      "Añade la manzana en dados.",
+      "Cocina 8 minutos en la airfryer a 180 °C sin remover ni darle la vuelta.",
+      "Comprueba que cuaje antes de sacar de la airfryer.",
+      "Saca de la airfryer.",
+      "Sírvelo con un vaso de leche."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "snack-tofu-zanahoria-naranja",
+    "Tofu en airfryer con zanahoria y naranja",
+    "media_manana",
+    15,
+    ["vegano", "sin_gluten", "baja-energia"],
+    [["tofu", 80], ["carrot", 100], ["orange", 100]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Corta el tofu en dados.",
+      "Corta la zanahoria en bastones.",
+      "Ponlos en la cesta de la airfryer sin amontonar.",
+      "Cocina 12 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sírvelo con la naranja en gajos."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "snack-tostada-jamon",
+    "Tostada en airfryer con jamón y tomate fresco",
+    "media_manana",
+    8,
+    ["baja-energia"],
+    [["whole_bread", 40], ["ham", 60], ["tomato", 100]],
+    [
+      "Precalienta la airfryer a 180 °C durante 3 minutos.",
+      "Monta la tostada con el jamón.",
+      "Ponla en la cesta de la airfryer.",
+      "Cocina 5 minutos en la airfryer a 180 °C sin darle la vuelta, para que no se caiga la cobertura.",
+      "Saca de la airfryer.",
+      "Sírvela con el tomate en rodajas."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "snack-garbanzos-tomate-lechuga",
+    "Garbanzos crujientes en airfryer con tomate y lechuga",
+    "media_manana",
+    15,
+    ["vegano", "sin_gluten", "baja-energia"],
+    [["chickpeas", 100], ["tomato", 100], ["lettuce", 50]],
+    [
+      "Precalienta la airfryer a 200 °C durante 3 minutos.",
+      "Escurre los garbanzos.",
+      "Sécalos con papel de cocina.",
+      "Ponlos en la cesta de la airfryer sin amontonar.",
+      "Cocina 12 minutos en la airfryer a 200 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sirve los garbanzos con el tomate y la lechuga."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "snack-soja-platano-chia",
+    "Plátano asado en airfryer con chía y bebida de soja",
+    "media_manana",
+    11,
+    ["vegano", "sin_gluten", "baja-energia"],
+    [["banana", 50], ["chia", 10], ["soy_milk", 200]],
+    [
+      "Precalienta la airfryer a 180 °C durante 3 minutos.",
+      "Corta el plátano en rodajas.",
+      "Ponlo en la cesta de la airfryer sin amontonar.",
+      "Espolvorea la chía por encima.",
+      "Cocina 8 minutos en la airfryer a 180 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sírvelo con un vaso de bebida de soja."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "snack-lentejas-zanahoria",
+    "Lentejas en airfryer con zanahoria asada",
+    "media_manana",
+    15,
+    ["vegano", "sin_gluten", "baja-energia"],
+    [["lentils", 100], ["carrot", 100], ["spinach", 50]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Escurre las lentejas.",
+      "Corta la zanahoria en bastones.",
+      "Ponlas en la cesta de la airfryer sin amontonar.",
+      "Cocina 12 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sirve las lentejas sobre las espinacas."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "snack-queso-manzana",
+    "Tostada en airfryer con queso y manzana asada",
+    "media_manana",
+    9,
+    ["vegetariano", "baja-energia"],
+    [["whole_bread", 20], ["cheese", 30], ["apple", 100]],
+    [
+      "Precalienta la airfryer a 180 °C durante 3 minutos.",
+      "Monta la tostada con el queso.",
+      "Ponla en la cesta de la airfryer con la manzana en gajos.",
+      "Cocina 6 minutos en la airfryer a 180 °C sin darle la vuelta, para que no se caiga la cobertura.",
+      "Saca de la airfryer.",
+      "Sirve caliente."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "lunch-pollo-brocoli-patata",
+    "Pollo en airfryer con brócoli y patata",
+    "comida",
+    19,
+    ["sin_gluten", "baja-energia"],
+    [["chicken", 120], ["broccoli", 200], ["potato", 100], ["olive_oil", 5]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Corta el pollo en tiras.",
+      "Corta la patata en dados.",
+      "Ponlos en la cesta de la airfryer sin amontonar.",
+      "Añade el brócoli en ramilletes.",
+      "Cocina 16 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sirve caliente."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "lunch-pollo-lentejas",
+    "Pollo en airfryer con lentejas y espinacas",
+    "comida",
+    17,
+    ["sin_gluten", "baja-energia"],
+    [["chicken", 100], ["lentils", 120], ["spinach", 100], ["tomato", 100]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Corta el pollo en tiras.",
+      "Escurre las lentejas.",
+      "Ponlos en la cesta de la airfryer sin amontonar.",
+      "Cocina 14 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sírvelo sobre las espinacas con el tomate en dados."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "lunch-tofu-brocoli-boniato",
+    "Tofu en airfryer con brócoli y boniato",
+    "comida",
+    19,
+    ["vegano", "sin_gluten", "baja-energia"],
+    [["tofu", 150], ["broccoli", 200], ["sweet_potato", 100], ["olive_oil", 5]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Corta el tofu en dados.",
+      "Corta el boniato en dados.",
+      "Ponlos en la cesta de la airfryer sin amontonar.",
+      "Añade el brócoli en ramilletes.",
+      "Cocina 16 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sirve caliente."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "lunch-lentejas-zanahoria",
+    "Lentejas en airfryer con zanahoria y espinacas",
+    "comida",
+    17,
+    ["vegano", "sin_gluten", "baja-energia"],
+    [["lentils", 180], ["carrot", 100], ["spinach", 100], ["olive_oil", 5]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Escurre las lentejas.",
+      "Corta la zanahoria en bastones.",
+      "Ponlas en la cesta de la airfryer sin amontonar.",
+      "Cocina 14 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sirve las lentejas sobre las espinacas."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "lunch-huevo-garbanzos",
+    "Huevo en molde en airfryer con garbanzos y tomate",
+    "comida",
+    13,
+    ["vegetariano", "sin_gluten", "baja-energia"],
+    [["egg", 100], ["chickpeas", 120], ["tomato", 150], ["lettuce", 50]],
+    [
+      "Precalienta la airfryer a 180 °C durante 3 minutos.",
+      "Pon el huevo batido en un molde apto para airfryer.",
+      "Añade los garbanzos escurridos.",
+      "Añade el tomate en dados.",
+      "Cocina 10 minutos en la airfryer a 180 °C sin remover ni darle la vuelta.",
+      "Comprueba que cuaje antes de sacar de la airfryer.",
+      "Saca de la airfryer.",
+      "Sírvelo sobre la lechuga."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "lunch-jamon-patata-brocoli",
+    "Jamón en airfryer con patata, brócoli y queso",
+    "comida",
+    19,
+    ["sin_gluten", "baja-energia"],
+    [["ham", 80], ["potato", 150], ["broccoli", 150], ["cheese", 20]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Corta la patata en dados.",
+      "Ponla en la cesta de la airfryer sin amontonar.",
+      "Añade el brócoli en ramilletes.",
+      "Añade el jamón en tiras.",
+      "Cocina 16 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Espolvorea el queso rallado por encima."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "lunch-pollo-boniato",
+    "Pollo en airfryer con boniato y espinacas",
+    "comida",
+    19,
+    ["sin_gluten", "baja-energia"],
+    [["chicken", 100], ["sweet_potato", 150], ["spinach", 100], ["olive_oil", 5]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Corta el pollo en tiras.",
+      "Corta el boniato en dados.",
+      "Ponlos en la cesta de la airfryer sin amontonar.",
+      "Cocina 16 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sírvelo sobre las espinacas."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "lunch-tofu-lentejas",
+    "Tofu en airfryer con lentejas y brócoli",
+    "comida",
+    17,
+    ["vegano", "sin_gluten", "baja-energia"],
+    [["tofu", 120], ["lentils", 120], ["broccoli", 150], ["tomato", 100]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Corta el tofu en dados.",
+      "Escurre las lentejas.",
+      "Ponlos en la cesta de la airfryer sin amontonar.",
+      "Añade el brócoli en ramilletes.",
+      "Cocina 14 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sírvelo con el tomate en dados."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "snack-tofu-manzana",
+    "Tofu en airfryer con manzana asada",
+    "merienda",
+    15,
+    ["vegano", "sin_gluten", "baja-energia"],
+    [["tofu", 80], ["apple", 100]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Corta el tofu en dados.",
+      "Corta la manzana en gajos.",
+      "Ponlos en la cesta de la airfryer sin amontonar.",
+      "Cocina 12 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sirve caliente."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "snack-huevo-leche-naranja",
+    "Huevo en molde en airfryer con leche y naranja",
+    "merienda",
+    11,
+    ["vegetariano", "sin_gluten", "baja-energia"],
+    [["egg", 50], ["milk", 150], ["orange", 100]],
+    [
+      "Precalienta la airfryer a 180 °C durante 3 minutos.",
+      "Pon el huevo batido en un molde apto para airfryer.",
+      "Añade la leche.",
+      "Cocina 8 minutos en la airfryer a 180 °C sin remover ni darle la vuelta.",
+      "Comprueba que cuaje antes de sacar de la airfryer.",
+      "Saca de la airfryer.",
+      "Sírvelo con la naranja en gajos."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "snack-tostada-jamon-queso",
+    "Tostada en airfryer con jamón, queso y tomate",
+    "merienda",
+    9,
+    ["baja-energia"],
+    [["whole_bread", 40], ["ham", 50], ["cheese", 20], ["tomato", 50]],
+    [
+      "Precalienta la airfryer a 180 °C durante 3 minutos.",
+      "Monta la tostada con el jamón.",
+      "Añade el queso por encima.",
+      "Ponla en la cesta de la airfryer.",
+      "Cocina 6 minutos en la airfryer a 180 °C sin darle la vuelta, para que no se caiga la cobertura.",
+      "Saca de la airfryer.",
+      "Sírvela con el tomate en rodajas."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "snack-garbanzos-hummus",
+    "Garbanzos crujientes en airfryer con zanahoria y hummus",
+    "merienda",
+    15,
+    ["vegano", "sin_gluten", "baja-energia"],
+    [["chickpeas", 80], ["carrot", 100], ["hummus", 30]],
+    [
+      "Precalienta la airfryer a 200 °C durante 3 minutos.",
+      "Escurre los garbanzos.",
+      "Sécalos con papel de cocina.",
+      "Ponlos en la cesta de la airfryer sin amontonar.",
+      "Añade la zanahoria en bastones.",
+      "Cocina 12 minutos en la airfryer a 200 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sirve los garbanzos con el hummus."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "snack-soja-avena-platano",
+    "Avena en airfryer con plátano y bebida de soja",
+    "merienda",
+    13,
+    ["vegetariano", "baja-energia"],
+    [["oats", 25], ["banana", 50], ["soy_milk", 200]],
+    [
+      "Precalienta la airfryer a 180 °C durante 3 minutos.",
+      "Pon la avena en un molde apto para airfryer.",
+      "Añade el plátano en rodajas.",
+      "Añade la bebida de soja.",
+      "Cocina 10 minutos en la airfryer a 180 °C sin remover ni darle la vuelta.",
+      "Comprueba que cuaje antes de sacar de la airfryer.",
+      "Saca de la airfryer.",
+      "Sirve caliente."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "snack-leche-avena-kiwi",
+    "Avena en airfryer con leche y kiwi",
+    "merienda",
+    13,
+    ["vegetariano", "baja-energia"],
+    [["oats", 30], ["milk", 200], ["kiwi", 50]],
+    [
+      "Precalienta la airfryer a 180 °C durante 3 minutos.",
+      "Pon la avena en un molde apto para airfryer.",
+      "Añade la leche.",
+      "Cocina 10 minutos en la airfryer a 180 °C sin remover ni darle la vuelta.",
+      "Comprueba que cuaje antes de sacar de la airfryer.",
+      "Saca de la airfryer.",
+      "Sírvela con el kiwi en rodajas."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "snack-tofu-soja-naranja",
+    "Tofu en airfryer con naranja y bebida de soja",
+    "merienda",
+    13,
+    ["vegano", "sin_gluten", "baja-energia"],
+    [["tofu", 60], ["orange", 100], ["soy_milk", 150]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Corta el tofu en dados.",
+      "Ponlo en la cesta de la airfryer sin amontonar.",
+      "Cocina 10 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sírvelo con la naranja en gajos."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "dinner-pollo-espinacas-champinones",
+    "Pollo en airfryer con espinacas y champiñones",
+    "cena",
+    17,
+    ["sin_gluten", "baja-energia"],
+    [["chicken", 120], ["spinach", 150], ["uv_mushrooms", 150], ["olive_oil", 5]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Corta el pollo en tiras.",
+      "Ponlo en la cesta de la airfryer sin amontonar.",
+      "Añade los champiñones en láminas.",
+      "Cocina 14 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sírvelo sobre las espinacas."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "dinner-tofu-brocoli",
+    "Tofu en airfryer con brócoli y tomate",
+    "cena",
+    17,
+    ["vegano", "sin_gluten", "baja-energia"],
+    [["tofu", 150], ["broccoli", 200], ["tomato", 150], ["olive_oil", 5]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Corta el tofu en dados.",
+      "Ponlo en la cesta de la airfryer sin amontonar.",
+      "Añade el brócoli en ramilletes.",
+      "Cocina 14 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sírvelo con el tomate en dados."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "dinner-huevo-lentejas",
+    "Huevo en molde en airfryer con lentejas y espinacas",
+    "cena",
+    13,
+    ["vegetariano", "sin_gluten", "baja-energia"],
+    [["egg", 100], ["lentils", 120], ["spinach", 100], ["tomato", 100]],
+    [
+      "Precalienta la airfryer a 180 °C durante 3 minutos.",
+      "Pon el huevo batido en un molde apto para airfryer.",
+      "Añade las lentejas escurridas.",
+      "Cocina 10 minutos en la airfryer a 180 °C sin remover ni darle la vuelta.",
+      "Comprueba que cuaje antes de sacar de la airfryer.",
+      "Saca de la airfryer.",
+      "Sírvelo sobre las espinacas con el tomate en dados."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "dinner-pollo-patata-lechuga",
+    "Pollo en airfryer con patata, lechuga y tomate",
+    "cena",
+    19,
+    ["sin_gluten", "baja-energia"],
+    [["chicken", 100], ["potato", 120], ["lettuce", 50], ["tomato", 100]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Corta el pollo en tiras.",
+      "Corta la patata en dados.",
+      "Ponlos en la cesta de la airfryer sin amontonar.",
+      "Cocina 16 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sirve el pollo con la lechuga y el tomate."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "dinner-garbanzos-calabaza",
+    "Garbanzos en airfryer con calabaza y espinacas",
+    "cena",
+    19,
+    ["vegano", "sin_gluten", "baja-energia"],
+    [["chickpeas", 150], ["pumpkin", 150], ["spinach", 150], ["olive_oil", 5]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Escurre los garbanzos.",
+      "Corta la calabaza en dados.",
+      "Ponlos en la cesta de la airfryer sin amontonar.",
+      "Cocina 16 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sirve los garbanzos sobre las espinacas."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "dinner-jamon-huevo-brocoli",
+    "Jamón en airfryer con brócoli, patata y queso",
+    "cena",
+    19,
+    ["sin_gluten", "baja-energia"],
+    [["ham", 70], ["cheese", 30], ["broccoli", 200], ["potato", 80]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Corta la patata en dados.",
+      "Ponla en la cesta de la airfryer sin amontonar.",
+      "Añade el brócoli en ramilletes.",
+      "Añade el jamón en tiras.",
+      "Cocina 16 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Espolvorea el queso rallado por encima."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "dinner-tofu-garbanzos-zanahoria",
+    "Tofu en airfryer con garbanzos y zanahoria",
+    "cena",
+    17,
+    ["vegano", "sin_gluten", "baja-energia"],
+    [["tofu", 120], ["chickpeas", 100], ["carrot", 100], ["spinach", 50]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Corta el tofu en dados.",
+      "Escurre los garbanzos.",
+      "Corta la zanahoria en bastones.",
+      "Ponlos en la cesta de la airfryer sin amontonar.",
+      "Cocina 14 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sírvelo sobre las espinacas."
+    ],
+    "mediterranea",
+    undefined,
+    true
+  ),
+  recipe(
+    "dinner-lentejas-champinones",
+    "Lentejas en airfryer con champiñones y tomate",
+    "cena",
+    17,
+    ["vegano", "sin_gluten", "baja-energia"],
+    [["lentils", 180], ["uv_mushrooms", 150], ["tomato", 150], ["olive_oil", 5]],
+    [
+      "Precalienta la airfryer a 190 °C durante 3 minutos.",
+      "Escurre las lentejas.",
+      "Ponlas en la cesta de la airfryer sin amontonar.",
+      "Añade los champiñones en láminas.",
+      "Cocina 14 minutos en la airfryer a 190 °C.",
+      "Agita la cesta de la airfryer a mitad para que se dore por igual.",
+      "Saca de la airfryer.",
+      "Sirve las lentejas con el tomate en dados."
+    ],
+    "mediterranea",
+    undefined,
+    true
   )
 ];

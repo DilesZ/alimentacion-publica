@@ -14,7 +14,35 @@ Historial secuencial del proyecto para reanudar el trabajo sin depender del cont
 
 Cada entrada se numera de forma secuencial, incluye timestamp, contexto previo, cambios realizados, razon tecnica, impacto y estado resultante. Cuando el detalle completo es demasiado extenso, este archivo resume y delega el desglose exhaustivo a `docs/registro-continuidad.md`.
 
-## [P5] 2026-12-11 - Precios reales de Mercadona (pendiente de aprobación de subida)
+## [P6] 2026-12-11 - Recetas ligeras para perder peso (pendiente de aprobación de subida)
+
+### Contexto previo
+
+La P5 quedó en main (`c2ba3d50`) y verificada en vivo. David pidió el 2026-12-11 a las 23:58 CET «Continua mejorandola»; el siguiente frente recomendado era que perder peso funcione: el rango útil del generador era ~1900–3200 kcal y quien elegía «perder peso» con objetivo bajo recibía el aviso honesto pero ningún plan útil.
+
+### Diagnóstico medido
+
+Curva antes (omnívora, 30 días, banda ±5 %): 1200 → 0/30, media 1890 kcal (157,5 %); 1400 → 0/30 (135,0 %); 1500 → 0/30 (126,0 %); 1600 → 3/30; 1700 → 11/30; 1800 → 18/30; 1900 → 30/30. Tres causas: (1) el suelo de reequilibrio fijo en 1500 kcal hacía que un objetivo de 1370 apuntara a 1500 cada día; (2) la penalización por repetición sin tope (50 kcal por uso) hacía que repetir las recetas ligeras costara cientos de kcal de puntuación y el optimizador prefiriera recetas pesadas sin usar; (3) el catálogo base no tenía profundidad ligera: medias por franja desayuno ~203, media mañana ~299, comida ~556, merienda ~447 y cena ~575 kcal, y el día más ligero con boosters rondaba 1645 kcal. Solo corregir (1) y (2) bajaba la media a ~1709 kcal a objetivos ≤1500: hacían falta recetas.
+
+### Cambios
+
+- **36 recetas ligeras** (`src/data/catalog.ts`, tag `baja-energia`, campo `light`): 6 desayunos (136–188 kcal), 7 medias mañanas (166–203), 8 comidas (304–414), 7 meriendas (167–233) y 8 cenas (269–390). Airfryer, ≤5 ingredientes, ≤25 min, cada paso una sola acción, sin pescado, porciones realistas con volumen de verdura y densidad proteica alta (pollo, tofu, huevo, legumbres, jamón). Solo alimentos existentes: todos con precio Mercadona de la P5 salvo la patata (insignia de sin verificar, como en el resto). El catálogo pasa de 118 a 154 recetas; pictograma nuevo «jamon» para las dos que encabeza el jamón.
+- **Puerta por objetivo bajo** (`src/lib/generator.ts`, `src/types.ts`): las ligeras solo entran en el pool con objetivo personalizado < 1900 kcal (`LIGHT_RECIPES_MAX_TARGET_KCAL`), espejo de las densas [0039]. Sin objetivo personalizado (modos fijos) nunca entran: el plan por defecto y los 16 modos/variantes no se mueven. En objetivo bajo hay además techo de kcal por franja (250/320/580/440/580) para que la elección conjunta no multiplique combinaciones (la generación a 1300 pasaba de ~1 s a ~11 s en esta VM; con techos, ~3–5 s).
+- **Suelo de reequilibrio efectivo** = min(1500, objetivo): con objetivo bajo, el exceso de un día libre no se compensa bajando del objetivo y el mes queda por encima, como ya pasaba al tocar el suelo de 1500. El aviso de Calendario enseña el suelo efectivo.
+- **Puntuación en objetivo bajo**: penalización por repetición 20 (antes 50) topada en 3 usos, y sesgo proteico de 3 kcal-equivalentes por gramo por debajo del máximo de la franja (expresado como penalización para no romper la poda exacta). Solo en objetivo bajo.
+- **Rango útil** (`src/lib/personalization.ts`): suelo de 1900 a **1400 kcal**, lo demostrado en omnívora, vegetariana, vegana y sin gluten. El aviso fuera de rango y la alternativa se actualizan solos vía `GENERATOR_KCAL_RANGE`.
+
+### Medido
+
+- Curva después (omnívora): 1200 → 0/30, media 1299 (+8,2 %); 1250 → 25/30; 1300 → 29/30, media 100,7 %; 1350 → 29/30; 1370 → 30/30; **1400–1800 → 30/30** con media ~100 %. A 1400 también 30/30 en vegetariana, vegana y sin gluten.
+- Perfiles que antes no cumplían: mujer 32 perder (1370) 0/30 → 30/30; hombre 55 perder (1630) 3/30 → 30/30; mujer 60 mantener (1680) 8/30 → 30/30.
+- Proteína real en déficit: ~89 g/día a 1400–1500 kcal, 93–97 g a 1300/1700. Honesto: el objetivo de 1,6 g/kg no siempre se alcanza (mujer 62 kg: 87,5 de 99 g, 88 %; hombre 95 kg: 93,6 de 152 g, 62 %); el catálogo da ~90 g/día sea cual sea el objetivo y el sesgo evita que se hunda al bajar las kcal.
+- Coste a objetivos bajos con precios P5: 156–174 €/mes (1400 → 156,27 €; 1500 → 160,08 €), dentro de 250 €.
+- Sin regresiones: plan por defecto idéntico (2129/2150 día 1, 183,75 €) y los 16 modos/variantes 30/30 dentro de 250 € con los mismos costes de la P5.
+- Tests 408/408 (401 de la base + 7 nuevos en `test/lightRecipes.test.ts`; anclajes de conteo actualizados a 154 recetas y la medida de perfiles a 30/30). Build OK con typecheck de API.
+- Verificación visual local 26/26 en escritorio 1920 y móvil 390: onboarding perder peso a 1630 sin aviso y plan generado útil; a 1370, aviso honesto con el rango 1400–3200 y alternativa.
+
+## [P5] 2026-12-11 - Precios reales de Mercadona
 
 ### Contexto previo
 

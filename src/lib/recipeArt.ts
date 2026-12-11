@@ -61,6 +61,7 @@ export type RecipePictogram =
   | "hummus"
   | "calabaza"
   | "bacon"
+  | "jamon"
   | "generico";
 
 // Ingrediente principal (primer ingrediente de la receta) -> pictograma.
@@ -88,7 +89,9 @@ const FOOD_PICTOGRAM: Record<string, RecipePictogram> = {
   broccoli: "brocoli",
   hummus: "hummus",
   pumpkin: "calabaza",
-  bacon: "bacon"
+  bacon: "bacon",
+  // [P6] "jamon": dos recetas ligeras lo encabezan y caían en el genérico.
+  ham: "jamon"
 };
 
 export const recipePictogramForFood = (foodId: string): RecipePictogram =>
@@ -225,6 +228,8 @@ const PICTOGRAMS: Record<RecipePictogram, string> = {
   hummus: `<g><path d="M296 218 A104 62 0 0 0 504 218 Z" fill="#f5e6c8" /><ellipse cx="400" cy="218" rx="104" ry="20" fill="#fff7e6" stroke="#e5d3a8" stroke-width="3" /><ellipse cx="400" cy="218" rx="86" ry="14" fill="#f0dcae" /><path d="M360 218 q20 -8 40 0 t40 0" fill="none" stroke="#e0a458" stroke-width="4" stroke-linecap="round" /><circle cx="380" cy="214" r="5" fill="#dc2626" /><circle cx="424" cy="220" r="5" fill="#dc2626" /></g>`,
   calabaza: `<g><path d="M400 148 L470 300 L330 300 Z" fill="#f97316" /><path d="M400 168 L448 292 L352 292 Z" fill="#fb923c" /><ellipse cx="400" cy="252" rx="8" ry="14" fill="#fde68a" /><ellipse cx="382" cy="272" rx="7" ry="12" fill="#fde68a" transform="rotate(-15 382 272)" /><ellipse cx="418" cy="272" rx="7" ry="12" fill="#fde68a" transform="rotate(15 418 272)" /></g>`,
   bacon: `<g><g transform="rotate(-8 400 215)"><rect x="306" y="196" width="188" height="34" rx="17" fill="#dc2626" /><rect x="306" y="208" width="188" height="10" rx="5" fill="#fca5a5" /></g><g transform="rotate(6 400 265)"><rect x="306" y="248" width="188" height="34" rx="17" fill="#b91c1c" /><rect x="306" y="260" width="188" height="10" rx="5" fill="#fca5a5" /></g></g>`,
+  // [P6] Jamón cocido: dos lonchas ovaladas rosas con borde de grasa clara.
+  jamon: `<g><ellipse cx="372" cy="218" rx="82" ry="46" fill="#f9a8d4" stroke="#fce7f3" stroke-width="10" transform="rotate(-10 372 218)" /><ellipse cx="430" cy="262" rx="82" ry="46" fill="#f472b6" stroke="#fce7f3" stroke-width="10" transform="rotate(8 430 262)" /></g>`,
   // Genérico (ensalada): el fallback cuando el ingrediente principal no
   // tiene pictograma propio. Nunca se ve un rectángulo vacío ni un plato
   // sin nada.

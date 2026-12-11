@@ -19,6 +19,10 @@
 // [0047-L1] "sopa" 0 -> 2, "fruta" 0 -> 7, "guiso" 0 -> 1 y "menestra"
 // 0 -> 1 (sonda-0047-l1.ts); los 24 términos huérfanos vetados por la
 // auditoría siguen en 0 y los pines de la [0046] no se mueven.
+// [P6] Entran 36 recetas ligeras (154 en total): los conteos por
+// término suben en lo que aportan (vegana 52 -> 68, sin gluten
+// 65 -> 95, tofu 27 -> 36...); "ensalada", "sopa" y "fruta" no se
+// mueven porque las ligeras no usan esos slugs.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { foodMap, recipes } from "../src/data/catalog";
@@ -72,13 +76,13 @@ describe("recipeMatchesSearch: casos observados en la [0045]", () => {
     );
   });
 
-  it("'vegana' encuentra lo mismo que 'vegano' (52)", () => {
-    assert.equal(search("vegana").length, 52);
+  it("'vegana' encuentra lo mismo que 'vegano' (68)", () => {
+    assert.equal(search("vegana").length, 68);
     assert.equal(search("vegana").length, search("vegano").length);
   });
 
   it("'vegetariana' encuentra lo mismo que 'vegetariano' (43)", () => {
-    assert.equal(search("vegetariana").length, 43);
+    assert.equal(search("vegetariana").length, 53);
     assert.equal(search("vegetariana").length, search("vegetariano").length);
   });
 
@@ -88,36 +92,36 @@ describe("recipeMatchesSearch: casos observados en la [0045]", () => {
     // en la base [0045] y la [0046-L2] añade tofu 50 g a 5 recetas
     // (breakfast-batido-soja, snack-yogurt, dinner-ensalada-vegana,
     // dinner-garbanzos-espinacas, dinner-omelette): 22 + 5 = 27.
-    assert.equal(search("tofu").length, 27);
+    assert.equal(search("tofu").length, 36);
   });
 
   it("'tortilla', 'patata' y 'garbanzos' no se mueven", () => {
     assert.equal(search("tortilla").length, 6);
-    assert.equal(search("patata").length, 37);
-    assert.equal(search("garbanzos").length, 34);
+    assert.equal(search("patata").length, 41);
+    assert.equal(search("garbanzos").length, 39);
   });
 
-  it("'pollo' sigue en 13: el plato de tofu con slug 'lunch-pasta-pollo' no cuela", () => {
+  it("'pollo' en 18 tras la [P6] (13 + 5 ligeras de pollo): el plato de tofu con slug 'lunch-pasta-pollo' no cuela", () => {
     const hits = search("pollo");
-    assert.equal(hits.length, 13);
+    assert.equal(hits.length, 18);
     assert.ok(!hits.some((recipe) => recipe.id === "lunch-pasta-pollo"));
   });
 });
 
 describe("recipeMatchesSearch: normalización", () => {
   it("'platano' (sin tilde) encuentra lo mismo que 'plátano' (11)", () => {
-    assert.equal(search("platano").length, 11);
+    assert.equal(search("platano").length, 13);
     assert.equal(search("platano").length, search("plátano").length);
   });
 
   it("'sin gluten' encuentra las 65 con la etiqueta 'sin_gluten'", () => {
-    assert.equal(search("sin gluten").length, 65);
-    assert.equal(search("sin_gluten").length, 65);
+    assert.equal(search("sin gluten").length, 95);
+    assert.equal(search("sin_gluten").length, 95);
   });
 
   it("no distingue mayúsculas ('TOFU' 27, 'PLÁTANO' 11)", () => {
-    assert.equal(search("TOFU").length, 27);
-    assert.equal(search("PLÁTANO").length, 11);
+    assert.equal(search("TOFU").length, 36);
+    assert.equal(search("PLÁTANO").length, 13);
   });
 
   it("'pescado' sigue en 0: David no come pescado y no hay que resucitarlo", () => {
@@ -128,9 +132,9 @@ describe("recipeMatchesSearch: normalización", () => {
 });
 
 describe("recipeMatchesSearch: bordes", () => {
-  it("búsqueda vacía devuelve las 118 recetas", () => {
-    assert.equal(search("").length, 118);
-    assert.equal(search("   ").length, 118);
+  it("búsqueda vacía devuelve las 154 recetas", () => {
+    assert.equal(search("").length, 154);
+    assert.equal(search("   ").length, 154);
   });
 
   it("término sin resultados devuelve 0", () => {
@@ -195,21 +199,21 @@ describe("recipeMatchesSearch: huecos de la [0047-L1]", () => {
     }
   });
 
-  it("pines [0047-L1]: lo que ya funcionaba no se mueve", () => {
+  it("pines [0047-L1] actualizados en [P6] con las 36 ligeras", () => {
     assert.equal(search("ensalada").length, 4);
-    assert.equal(search("vegana").length, 52);
-    assert.equal(search("vegetariana").length, 43);
-    assert.equal(search("platano").length, 11);
-    assert.equal(search("sin gluten").length, 65);
-    assert.equal(search("tofu").length, 27);
+    assert.equal(search("vegana").length, 68);
+    assert.equal(search("vegetariana").length, 53);
+    assert.equal(search("platano").length, 13);
+    assert.equal(search("sin gluten").length, 95);
+    assert.equal(search("tofu").length, 36);
     assert.equal(search("tortilla").length, 6);
-    assert.equal(search("patata").length, 37);
-    assert.equal(search("garbanzos").length, 34);
-    assert.equal(search("pollo").length, 13);
+    assert.equal(search("patata").length, 41);
+    assert.equal(search("garbanzos").length, 39);
+    assert.equal(search("pollo").length, 18);
     assert.equal(search("pescado").length, 0);
     assert.equal(search("sardinas").length, 0);
     assert.equal(search("atún").length, 0);
-    assert.equal(search("").length, 118);
+    assert.equal(search("").length, 154);
   });
 });
 

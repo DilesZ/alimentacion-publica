@@ -63,10 +63,11 @@
 //   fallback es el modo más cercano con su kcal fija
 //   (toGeneratorInputLegacy).
 // - LÍMITE MEDIDO del generador actual (ver test/personalization-
-//   measure.test.ts): el catálogo solo cubre días de ~1900 a ~3200
-//   kcal en 30/30 días ±5 %. Objetivos fuera de ese rango NO se
-//   cumplen en 30/30 días ±5 %; la UI debe avisar y ofrecer el modo
-//   más cercano en vez de prometer un plan que el generador no puede servir.
+//   measure.test.ts): el catálogo cubre días de ~1400 a ~3200 kcal
+//   en 30/30 días ±5 % ([P6] recetas ligeras; antes el suelo era
+//   1900). Objetivos fuera de ese rango NO se cumplen en 30/30 días
+//   ±5 %; la UI debe avisar y ofrecer el modo más cercano en vez de
+//   prometer un plan que el generador no puede servir.
 import { defaultDailyTarget } from "./nutrition";
 import type { GeneratorInput, LifestyleMode, NutrientSet } from "../types";
 
@@ -187,13 +188,17 @@ export const LEGACY_MODE_KCAL: Record<LifestyleMode, number> = {
   muy_activo: 3070
 };
 
-/** Rango de kcal/día que el generador actual puede servir en 30/30 días ±5 % (medido, 2026-12-10, dieta omnívora base).
- *  Sondas: 1900 → 30/30, 2000 → 30/30, 3100 → 30/30, 3200 → 30/30.
- *  Por debajo hay un acantilado: 1680 → 8/30, 1630 → 3/30, 1370 → 0/30
- *  (el día más ligero del catálogo ronda 1645 kcal y el reequilibrio
- *  empuja los días siguientes hacia arriba). Por encima, 3330 → 25/30
- *  y coste por encima de 250 €. */
-export const GENERATOR_KCAL_RANGE = { min: 1900, max: 3200 } as const;
+/** Rango de kcal/día que el generador puede servir en 30/30 días ±5 %.
+ *  Techo medido el 2026-12-10: 3100 → 30/30, 3200 → 30/30; por
+ *  encima, 3330 → 25/30 y coste por encima de 250 €.
+ *  Suelo medido el 2026-12-11 [P6] con las recetas ligeras: 1400,
+ *  1500, 1600, 1700 y 1800 → 30/30 en omnívora, vegetariana, vegana
+ *  y sin gluten. Por debajo ya no hay acantilado pero tampoco
+ *  30/30: 1370 → 30/30 omnívora, 1350 → 29/30, 1300 → 29/30
+ *  (media 100,7 %), 1250 → 25/30, 1200 → 0/30 (media 1299 kcal,
+ *  +8,2 %: el día más ligero con boosters ronda 1263 kcal). El
+ *  suelo se declara en 1400, lo demostrado en todas las dietas. */
+export const GENERATOR_KCAL_RANGE = { min: 1400, max: 3200 } as const;
 
 /** TMB de Mifflin-St Jeor (kcal/día). "otro" = punto medio de ambas fórmulas. */
 export function bmrMifflinStJeor(sex: Sex, age: number, weightKg: number, heightCm: number): number {

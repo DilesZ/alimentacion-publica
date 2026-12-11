@@ -905,8 +905,8 @@ describe("dietas restrictivas y techo del catálogo [0021, cifras [0039]]", () =
 // menciona la airfryer con temperatura en °C y minutos.
 
 describe("catálogo airfryer [0022]", () => {
-  it("las 118 recetas tienen el tag airfryer", () => {
-    assert.equal(recipes.length, 118);
+  it("las 154 recetas tienen el tag airfryer", () => {
+    assert.equal(recipes.length, 154);
     for (const recipe of recipes) {
       assert.ok(recipe.tags.includes("airfryer"), `${recipe.id} no tiene el tag airfryer`);
     }
@@ -971,7 +971,11 @@ describe("catálogo airfryer [0022]", () => {
     // (272-548 kcal) existen solo para Activo y Muy activo: llevan
     // puerta "lifestyles" y tag "alta-energia", y el generador no los
     // sirve a Pasivo/Poco activo (ver el test de la puerta por modo).
-    const base = recipes.filter((recipe) => recipe.mealType === "desayuno" && !recipe.lifestyles);
+    // [P6] Los desayunos ligeros llevan puerta Recipe.light, no
+    // lifestyles: tampoco son base (Pasivo no los ve).
+    const base = recipes.filter(
+      (recipe) => recipe.mealType === "desayuno" && !recipe.lifestyles && !recipe.light
+    );
     assert.equal(base.length, 14);
     const kcal = base.map((recipe) => ingredientsToNutrients(recipe.ingredients).calories);
     for (let index = 0; index < base.length; index++) {

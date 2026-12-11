@@ -378,7 +378,7 @@ export default function CalendarPage() {
             {/* [0027-A6] Tono neutro: pasarse un día es un dato, no un
                 fracaso; el aviso no usa rojo ni culpa. */}
             {rebalanceSummary.monthlyExcessPerPerson > 1
-              ? `El mes queda ${formatNumber(rebalanceSummary.monthlyExcessPerPerson)} kcal por encima del objetivo por persona: el suelo de 1500 kcal/día no deja bajar más los días restantes.`
+              ? `El mes queda ${formatNumber(rebalanceSummary.monthlyExcessPerPerson)} kcal por encima del objetivo por persona: el suelo de ${formatNumber(Math.min(1500, plan.dailyTarget.calories / peopleCount))} kcal/día no deja bajar más los días restantes.`
               : rebalanceSummary.monthlyExcessPerPerson < -1
                 ? `El mes queda ${formatNumber(-rebalanceSummary.monthlyExcessPerPerson)} kcal por debajo del objetivo por persona.`
                 : "El mes queda en el objetivo."}

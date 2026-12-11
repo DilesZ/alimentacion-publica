@@ -138,7 +138,79 @@ La [0032] quedó en main (head `b49cde26`, UN solo envío grande por espejo) y e
 - Tipo de cambio: edicion
 - Detalle tecnico: entrada [0033] en los 5 docs con la causa raíz; la técnica anota la corrección en los párrafos A1 (anillo) y A8 (pastilla del hero); el manual aclara que el texto del anillo cabe con margen y que la pastilla separa la fecha de la etiqueta; el README actualiza la línea de validación a 235 tests.
 
-## [P5] 2026-12-11 - feat: precios reales de Mercadona con catálogo curado (pendiente de aprobación de subida)
+## [P6] 2026-12-11 - feat: recetas ligeras para perder peso (pendiente de aprobación de subida)
+
+### Contexto previo
+
+Base main HEAD `c2ba3d50` (tras la P5, verificada en vivo). David pidió el 2026-12-11 a las 23:58 CET «Continua mejorandola». El rango útil del generador era ~1900–3200 kcal: perder peso con objetivo bajo recibía el aviso honesto pero ningún plan útil. Diagnóstico medido antes de tocar nada (omnívora): 1200 → 0/30 días en banda ±5 %, media 1890 kcal (157,5 %); 1500 → 0/30 (126,0 %); 1700 → 11/30; 1800 → 18/30; 1900 → 30/30. Causas: suelo de reequilibrio fijo en 1500 (un objetivo de 1370 apuntaba a 1500 cada día), penalización por repetición sin tope (repetir las ligeras costaba cientos de kcal de puntuación) y catálogo sin profundidad ligera (día más ligero con boosters ~1645 kcal; medias por franja 203/299/556/447/575 kcal).
+
+### Cambios realizados
+
+- Archivo: `src/data/catalog.ts`
+- Tipo de cambio: alta
+- Detalle tecnico: 36 recetas ligeras con tag `baja-energia` y campo `light` (6 desayunos 136–188 kcal, 7 medias mañanas 166–203, 8 comidas 304–414, 7 meriendas 167–233, 8 cenas 269–390). Airfryer, ≤5 ingredientes, ≤25 min, pasos de una sola acción, sin pescado, volumen de verdura y densidad proteica alta. Solo alimentos existentes (precio P5 salvo patata). El helper `recipe()` gana el parámetro `light`. Catálogo: 118 → 154 recetas.
+
+- Archivo: `src/types.ts`
+- Tipo de cambio: edicion
+- Detalle tecnico: `Recipe.light` y `LIGHT_RECIPES_MAX_TARGET_KCAL = 1900`; comentario del suelo de reequilibrio actualizado.
+
+- Archivo: `src/lib/generator.ts`
+- Tipo de cambio: edicion
+- Detalle tecnico: `isLowCalorieTarget` (objetivo personalizado < 1900); puerta de las ligeras en `getAllowedRecipesByMeal` (espejo de las densas [0039]: los modos fijos no las ven); techos de kcal por franja en objetivo bajo (250/320/580/440/580) para acotar combinaciones; en objetivo bajo, penalización por repetición 20 topada en 3 usos y sesgo proteico de 3 kcal-equivalentes por gramo bajo el máximo de la franja (como penalización, para mantener válida la poda exacta); suelo de reequilibrio efectivo min(1500, objetivo).
+
+- Archivo: `src/lib/personalization.ts`, `src/lib/onboarding.ts`, `src/components/Onboarding.tsx`, `src/pages/CalendarPage.tsx`
+- Tipo de cambio: edicion
+- Detalle tecnico: `GENERATOR_KCAL_RANGE.min` 1900 → 1400 con la curva medida en el comentario; comentarios de rango actualizados; el aviso de reequilibrio de Calendario enseña el suelo efectivo.
+
+- Archivo: `src/lib/recipeArt.ts`
+- Tipo de cambio: edicion
+- Detalle tecnico: pictograma «jamon» (dos lonchas) para las recetas ligeras encabezadas por jamón, que caían en el genérico.
+
+- Archivo: `test/lightRecipes.test.ts` (nuevo), `test/personalization-measure.test.ts`, `test/generator.test.ts`, `test/recipeSearch.test.ts`, `test/recipeArt.test.ts`, `test/recipeMedia.test.ts`, `test/stepGallery.test.ts`
+- Tipo de cambio: alta/edicion
+- Detalle tecnico: 7 tests nuevos (puerta, cobertura 1400/1500 y variantes a 1400, honestidad bajo el suelo, suelo de reequilibrio); la medida de perfiles pasa a 30/30 en los 3 perfiles bajos; anclajes de conteo a 154 recetas (buscador: vegana 68, sin gluten 95, tofu 36, pollo 18...; tostadas 20).
+
+- Archivo: `README.md`, `CHANGELOG.md`, `docs/registro-continuidad.md`
+- Tipo de cambio: edicion
+- Detalle tecnico: entrada P6 con diagnóstico, curva antes/después y proteína honesta; README actualiza el rango a ~1400–3200 y la validación a 408 tests. Se retira el «pendiente de aprobación» de la P5 (ya subida y verificada).
+
+### Razones del cambio
+
+- Perder peso es probablemente el objetivo más común del público y era el único que la app no podía servir: aviso honesto pero ningún plan útil por debajo de 1900 kcal.
+- La puerta por objetivo bajo (espejo de las densas por modo) permite añadir profundidad ligera sin mover el plan por defecto ni los 16 modos/variantes medidos.
+- El suelo declarado se deja en 1400, lo demostrado en las cuatro dietas, aunque 1370 omnívora también dé 30/30: ni un kcal por debajo de lo demostrado en todas.
+
+### Problemas resueltos
+
+- Objetivos de 1400–1800 kcal ahora cumplen 30/30 días ±5 % (antes 0–18/30 según objetivo).
+- El suelo de reequilibrio ya no convierte un objetivo bajo en 1500 kcal/día.
+
+### Decisiones tecnicas tomadas
+
+- Recetas ligeras reales con porciones y volumen, en vez de escalar porciones del catálogo base: la proteína no se hunde (se mantiene ~90 g/día) y la compra sigue siendo realista.
+- Sesgo proteico solo en objetivo bajo; el sesgo de proteína general del generador sigue siendo un frente conocido sin forzar.
+- Techos por franja en objetivo bajo por rendimiento de la elección conjunta, por encima del presupuesto de franja a 1900 kcal.
+
+### Dependencias anadidas o eliminadas
+
+- Ninguna.
+
+### Configuraciones alteradas
+
+- Ninguna.
+
+### Proximos pasos pendientes
+
+- Aprobación de subida de la P6 en un solo envío agrupado y verificación en vivo de perder peso a objetivo bajo.
+- Nombre y dominio definitivos (desbloquea verificación/recuperación por correo).
+
+### Estado del proyecto
+
+- Rango útil medido ~1400–3200 kcal en 30/30 días ±5 %; plan por defecto y 16 modos/variantes idénticos a la P5. Tests 408/408, build OK, visual local 26/26. Nada subido sin aprobación expresa de David.
+
+---
+
+## [P5] 2026-12-11 - feat: precios reales de Mercadona con catálogo curado
 
 #### Contexto previo
 

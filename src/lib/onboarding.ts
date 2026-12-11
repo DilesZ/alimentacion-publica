@@ -359,7 +359,7 @@ export function buildOnboardingInput(form: OnboardingFormState): GeneratorInput 
 }
 
 /** Alternativa honesta fuera de rango [P2]: si el objetivo calculado
- * queda fuera del rango que el generador puede servir (~1900–3200
+ * queda fuera del rango que el generador puede servir (~1400–3200
  * kcal en 30/30 días ±5 %), devuelve la configuración del modo
  * heredado más cercano (kcal fija, sin objetivo personalizado); si
  * está dentro, null (no hace falta alternativa). */

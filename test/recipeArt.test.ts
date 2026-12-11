@@ -34,8 +34,8 @@ const MEAL_COLORS: Record<MealType, [string, string]> = {
 };
 
 describe("ilustraciones de plato [0026-C-b]", () => {
-  it("(a) las 118 recetas tienen ilustración: data URI SVG, sin URLs externas, con el color de su hueco", () => {
-    assert.equal(recipes.length, 118);
+  it("(a) las 154 recetas tienen ilustración: data URI SVG, sin URLs externas, con el color de su hueco", () => {
+    assert.equal(recipes.length, 154);
     for (const recipe of recipes) {
       const art = getRecipeCardArt(recipe);
       assert.ok(art.startsWith("data:image/svg+xml"), `${recipe.id}: no es data URI SVG`);
@@ -152,19 +152,20 @@ describe("ilustraciones de plato [0026-C-b]", () => {
     assert.ok(!svg.includes('x="611"'), "sigue el cuchillo antiguo en x=611");
   });
 
-  it("(g) [0043] las 16 recetas de tostada se distinguen por su cobertura", () => {
-    // Las 16 recetas encabezadas por whole_bread usaban la misma
+  it("(g) [0043] las 20 recetas de tostada se distinguen por su cobertura", () => {
+    // Las recetas encabezadas por whole_bread (16 base/densas + 4
+    // ligeras [P6]) usaban la misma
     // tostada; ahora la tarjeta muestra la cobertura (segundo
     // ingrediente, tercero si el segundo es mantequilla). 8
     // coberturas distintas: plátano, huevo, queso, jamón, mermelada,
     // tomate, pollo y chocolate.
     const tostadas = recipes.filter((recipe) => recipe.ingredients[0]?.foodId === "whole_bread");
-    assert.equal(tostadas.length, 16);
+    assert.equal(tostadas.length, 20);
     // 8 pictogramas de cobertura distintos. (Las artes difieren
     // además por hueco —el degradado—, así que se cuentan
     // pictogramas, no data URIs.)
     const pictograms = new Set(tostadas.map((recipe) => getRecipeCardPictogram(recipe)));
-    assert.equal(pictograms.size, 8, `las 16 tostadas deberían dar 8 pictogramas distintos, dan ${pictograms.size}`);
+    assert.equal(pictograms.size, 8, `las 20 tostadas deberían dar 8 pictogramas distintos, dan ${pictograms.size}`);
     for (const pictogram of ["tostada-platano", "tostada-huevo", "tostada-queso", "tostada-jamon", "tostada-mermelada", "tostada-tomate", "tostada-pollo", "tostada-chocolate"]) {
       assert.ok(pictograms.has(pictogram), `falta la variante ${pictogram}`);
     }

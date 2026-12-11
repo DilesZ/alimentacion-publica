@@ -14,7 +14,7 @@
 // 2) objetivo y cómo comes (objetivo, dieta, tienda, alergias),
 // 3) tu plan (personas, presupuesto y resumen con el objetivo
 // calculado). El paso 3 enseña el aviso honesto cuando el objetivo
-// queda fuera del rango que el generador puede servir (~1900–3200
+// queda fuera del rango que el generador puede servir (~1400–3200
 // kcal en 30/30 días ±5 %) y ofrece el modo heredado más cercano como
 // alternativa explícita, no silenciosa.
 //
