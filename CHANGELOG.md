@@ -14,6 +14,27 @@ Historial secuencial del proyecto para reanudar el trabajo sin depender del cont
 
 Cada entrada se numera de forma secuencial, incluye timestamp, contexto previo, cambios realizados, razon tecnica, impacto y estado resultante. Cuando el detalle completo es demasiado extenso, este archivo resume y delega el desglose exhaustivo a `docs/registro-continuidad.md`.
 
+## [P3.1] 2026-12-11 - Corrección de la firma de las funciones API (pendiente de aprobación de subida)
+
+### Contexto previo
+
+La P3 subió a main (`fec11649`) y el despliegue quedó READY, pero la verificación en producción encontró un defecto real: `/api/auth/get-session`, `/api/me`, `/api/profile` y `/api/plan` no respondían 503 sin variables de Neon/OAuth; se quedaban colgadas sin devolver ni un byte. Los runtime logs de Vercel lo confirmaron en las rutas: «WARN: default export returned a Response. The default-export signature is (req, res) => void — returns are ignored. You likely meant the Web fetch-style API.»
+
+### Causa raíz y corrección
+
+- Los cinco entrypoints (`api/auth.ts`, `api/me.ts`, `api/migrate.ts`, `api/plan.ts` y `api/profile.ts`) usaban `export default async function handler(request: Request): Promise<Response>`. Vercel interpreta un default export función como handler Node `(req, res)` e ignora el `Response` devuelto; la lógica interna generaba el 503 correcto, pero nunca llegaba al cliente. También habría roto el login real al existir Neon y OAuth.
+- Corrección mínima, sin tocar la lógica: cada entrypoint conserva su handler interno y exporta `export default { fetch: handler }`, manteniendo `export const config = { runtime: "nodejs" }`. Es la forma Web recomendada por la documentación actual de Vercel para proyectos sin framework y soportada por el runtime Node; frente a métodos nombrados GET/POST/PUT/DELETE, el handler `fetch` único recibe todos los métodos y conserva intactas la reconstrucción de `/api/auth/callback/google` y la lógica de 401/405/503 ya probada.
+- No se toca nada más: ni la lógica de auth, ni el esquema, ni el cliente, ni el nombre.
+
+### Medido
+
+- Tests nuevos `test/apiExports.test.ts` (6): importan los entrypoints reales, limpian las variables del servidor antes de importarlos y los invocan como Vercel (`default.fetch(request)`, con límite de 1 s para que un cuelgue falle). Sin variables, `/api/auth/get-session`, `/api/auth/callback/google`, `/api/me`, `/api/profile`, `/api/plan` y `/api/migrate` responden 503 JSON `auth_not_configured` al instante. También exigen que el default export sea un objeto con `fetch` y que el runtime siga siendo `nodejs`.
+- Suite completa en verde: 384/384 tests (378 de la base [P3] + 6 nuevos). Build OK con typecheck de API (`tsc -b && tsc -p tsconfig.api.json && vite build`): bundle `index-zwMdw7H1.js` 407,10 kB (gzip 110,22 kB), chunk `authClient-B2uxVOgS.js` 30,64 kB, CSS `index-CUcQtNSp.css` 34,96 kB (gzip 6,57 kB); el cliente no cambia de tamaño porque la corrección es solo de servidor.
+
+### Pendiente de verificar tras la subida
+
+Que en producción las rutas responden 503 sin variables (ya no cuelgan) y, cuando David cree Neon y el cliente OAuth, el login real con Google y la sincronización.
+
 ## [P3] 2026-12-11 - Login con Better Auth y base Neon (pendiente de aprobación de subida y de crear Neon/OAuth)
 
 ### Contexto previo

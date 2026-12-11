@@ -138,6 +138,56 @@ La [0032] quedó en main (head `b49cde26`, UN solo envío grande por espejo) y e
 - Tipo de cambio: edicion
 - Detalle tecnico: entrada [0033] en los 5 docs con la causa raíz; la técnica anota la corrección en los párrafos A1 (anillo) y A8 (pastilla del hero); el manual aclara que el texto del anillo cabe con margen y que la pastilla separa la fecha de la etiqueta; el README actualiza la línea de validación a 235 tests.
 
+## [P3.1] 2026-12-11 - Corrección de la firma de las funciones API (pendiente de aprobación de subida)
+
+#### Contexto previo
+
+Base main HEAD `fec11649` (tras la P3). La verificación de la subida de la P3 encontró en producción que `/api/auth/get-session`, `/api/me`, `/api/profile` y `/api/plan` no respondían 503 sin variables de Neon/OAuth: se quedaban colgadas sin devolver ni un byte. Los runtime logs de Vercel confirmaron la causa en las rutas: «WARN: default export returned a Response. The default-export signature is (req, res) => void — returns are ignored. You likely meant the Web fetch-style API.» Trabajo en `~/workspace/alimentacion-publica-p3-fix/work/`; nada subido a GitHub ni a Vercel.
+
+#### Cambios realizados
+
+- Archivos: `api/auth.ts`, `api/me.ts`, `api/migrate.ts`, `api/plan.ts`, `api/profile.ts`
+- Tipo de cambio: edicion
+- Detalle tecnico: el handler interno de cada entrypoint queda intacto (incluida la reconstrucción de `/api/auth/callback/google` desde `__auth_path`) y la exportación pasa de `export default async function handler(request)` a `export default { fetch: handler }`, conservando `export const config = { runtime: "nodejs" }`. Es la forma Web recomendada por la documentación actual de Vercel para proyectos sin framework y soportada por el runtime Node; frente a métodos nombrados, el `fetch` único recibe todos los métodos y no obliga a enumerar GET/POST/PUT/DELETE ni a duplicar la lógica de 401/405/503.
+- Archivo: `test/apiExports.test.ts`
+- Tipo de cambio: nuevo
+- Detalle tecnico: 6 tests que limpian las variables del servidor antes de importar los entrypoints reales y los invocan como Vercel (`default.fetch(request)`, con límite de 1 s). Sin variables, auth get-session, auth callback de Google, me, profile, plan y migrate responden 503 JSON `auth_not_configured`; también se exige que el default export sea un objeto con `fetch` y runtime `nodejs`. Así esta clase de defecto ya no puede pasar los tests llamando solo al handler interno.
+- Archivos: `README.md`, `CHANGELOG.md`, `docs/registro-continuidad.md`
+- Tipo de cambio: edicion
+- Detalle tecnico: entrada P3.1 con causa raíz, corrección y verificación; README actualiza la validación a 384 tests.
+
+#### Razones del cambio
+
+- Un default export función es la firma Node `(req, res)` de Vercel: el `Response` devuelto se ignora y la petición queda colgada. La lógica interna ya generaba el 503 correcto (los tests unitarios de la P3 lo probaban llamando al handler directamente), pero en producción nunca llegaba al cliente.
+- Sin esta corrección, el login real también se rompería cuando existan Neon y el cliente OAuth.
+
+#### Problemas resueltos
+
+- Rutas `/api/*` colgadas en producción sin variables de servidor: ahora la exportación real devuelve el 503 JSON al instante (verificado en local a través de `default.fetch`).
+- Hueco de cobertura: ningún test ejercía la forma exportada tal como la invoca Vercel.
+
+#### Decisiones tecnicas tomadas
+
+- `export default { fetch: handler }` en los cinco entrypoints, sin tocar lógica de auth, esquema, cliente ni nombre.
+- Tests de regresión sobre la exportación real, no solo sobre los handlers internos con dependencias falsas.
+
+#### Dependencias anadidas o eliminadas
+
+- Ninguna.
+
+#### Configuraciones alteradas
+
+- Ninguna. `vercel.json` no cambia: la rewrite `/api/auth/:path*` sigue conservando la ruta para Better Auth.
+
+#### Proximos pasos pendientes
+
+- Aprobación de subida de la P3.1 en un solo envío agrupado y verificación en producción de que las rutas responden 503 sin variables.
+- David crea la base Neon y el cliente OAuth de Google; después, tablas y verificación del login/migración/sincronización reales.
+
+#### Estado del proyecto
+
+- Corrección preparada en local sobre `fec11649`: 6 tests nuevos de exportación real en verde, suite completa 384/384 y build OK con typecheck de API (bundle `index-zwMdw7H1.js` 407,10 kB, gzip 110,22 kB). Login real sigue pendiente de Neon/OAuth.
+
 ## [P3] 2026-12-11 - Login con Better Auth y base Neon (pendiente de aprobación de subida y de crear Neon/OAuth)
 
 #### Contexto previo

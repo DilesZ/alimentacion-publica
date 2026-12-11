@@ -3,6 +3,9 @@ import { createMigrateHandler } from "./_lib/routes.js";
 
 export const config = { runtime: "nodejs" };
 
-export default async function handler(request: Request): Promise<Response> {
+// [P3.1] Forma Web que Vercel invoca en Node; ver api/auth.ts.
+async function handler(request: Request): Promise<Response> {
   return createMigrateHandler(defaultRouteDeps)(request);
 }
+
+export default { fetch: handler };

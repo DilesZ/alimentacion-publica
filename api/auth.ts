@@ -20,10 +20,15 @@ function reconstructAuthRequest(request: Request): Request {
   return new Request(url.toString(), request);
 }
 
-export default async function handler(request: Request): Promise<Response> {
+// [P3.1] Vercel espera el handler Web como `export default { fetch }`;
+// un default export función se interpreta como handler Node (req, res)
+// y el Response devuelto se ignora, dejando la petición colgada.
+async function handler(request: Request): Promise<Response> {
   try {
     return await getAuth().handler(reconstructAuthRequest(request));
   } catch (error) {
     return errorResponse(error);
   }
 }
+
+export default { fetch: handler };
